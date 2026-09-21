@@ -73,7 +73,11 @@ class SessionTabs(Gtk.Box):
 
         # A session gets a snapshot so later profile edits cannot retarget it.
         profile = ConnectionProfile.from_dict(self.profile.to_dict())
-        session = self.factory()
+        try:
+            session = self.factory()
+        except Exception as error:
+            self.emit("status-changed", f"Could not open {self.kind} tab: {error}")
+            return None
         session.set_profile(profile, self.password)
         if self.kind == "SSH":
             session.set_theme(self.theme)

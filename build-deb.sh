@@ -8,13 +8,14 @@ TRIPLET="$(dpkg-architecture -qDEB_HOST_MULTIARCH)"
 PACKAGE_NAME="ssh-manager_${VERSION}_${ARCH}"
 OUTPUT="${ROOT_DIR}/dist/${PACKAGE_NAME}.deb"
 APP_ID="io.github.nirob.SSHManager"
+RUNTIME_SOURCE_ROOT="${RUNTIME_SOURCE_ROOT:-}"
 
 if [[ "${ARCH}" != "amd64" ]]; then
     echo "This offline builder currently supports amd64; detected ${ARCH}." >&2
     exit 1
 fi
 
-for command in dpkg-deb dpkg-architecture ldd file; do
+for command in dpkg-deb dpkg-architecture ldd file realpath; do
     if ! command -v "${command}" >/dev/null 2>&1; then
         echo "Missing build command: ${command}" >&2
         exit 1
@@ -50,16 +51,43 @@ mkdir -p \
 cp -a "${ROOT_DIR}/sshmanager" "${APP_ROOT}/app/sshmanager"
 find "${APP_ROOT}/app" -type d -name __pycache__ -prune -exec rm -rf -- {} +
 
+runtime_destination_path() {
+    local source="$1"
+    local destination="${RUNTIME_ROOT}${source}"
+    if [[ -n "${RUNTIME_SOURCE_ROOT}" && "${source}" == "${RUNTIME_SOURCE_ROOT}"/* ]]; then
+        destination="${RUNTIME_ROOT}${source#"${RUNTIME_SOURCE_ROOT}"}"
+    fi
+    printf '%s\n' "${destination}"
+}
+
 copy_runtime_path() {
     local source="$1"
     if [[ ! -e "${source}" && ! -L "${source}" ]]; then
         return
     fi
-    cp -a --parents "${source}" "${RUNTIME_ROOT}"
+    local destination
+    destination="$(runtime_destination_path "${source}")"
+    mkdir -p "$(dirname "${destination}")"
+    cp -a "${source}" "${destination}"
     if [[ -L "${source}" ]]; then
         local resolved
         resolved="$(readlink -f "${source}")"
-        cp -a --parents "${resolved}" "${RUNTIME_ROOT}"
+        local resolved_destination
+        resolved_destination="$(runtime_destination_path "${resolved}")"
+        mkdir -p "$(dirname "${resolved_destination}")"
+        cp -a "${resolved}" "${resolved_destination}"
+        local relative_target
+        relative_target="$(realpath --relative-to="$(dirname "${destination}")" "${resolved_destination}")"
+        ln -sfn "${relative_target}" "${destination}"
+    fi
+}
+
+runtime_source_path() {
+    local path="$1"
+    if [[ -n "${RUNTIME_SOURCE_ROOT}" && -e "${RUNTIME_SOURCE_ROOT}${path}" ]]; then
+        printf '%s\n' "${RUNTIME_SOURCE_ROOT}${path}"
+    else
+        printf '%s\n' "${path}"
     fi
 }
 
@@ -81,7 +109,14 @@ PYTHON_MODULE_PATTERNS=(
     '_cffi_backend*.so'
 )
 for pattern in "${PYTHON_MODULE_PATTERNS[@]}"; do
-    for source in /usr/lib/python3/dist-packages/${pattern}; do
+    sources=()
+    if [[ -n "${RUNTIME_SOURCE_ROOT}" ]]; then
+        mapfile -t sources < <(compgen -G "${RUNTIME_SOURCE_ROOT}/usr/lib/python3/dist-packages/${pattern}" || true)
+    fi
+    if (( ${#sources[@]} == 0 )); then
+        mapfile -t sources < <(compgen -G "/usr/lib/python3/dist-packages/${pattern}" || true)
+    fi
+    for source in "${sources[@]}"; do
         cp -a "${source}" "${RUNTIME_ROOT}/usr/lib/python3/dist-packages/"
     done
 done
@@ -89,6 +124,10 @@ shopt -u nullglob
 
 # GI metadata, GTK/VTE/Secret data, icon themes, and dynamically loaded modules.
 cp -a "/usr/lib/${TRIPLET}/girepository-1.0" "${RUNTIME_ROOT}/usr/lib/${TRIPLET}/"
+VTE_TYPELIB="$(runtime_source_path "/usr/lib/${TRIPLET}/girepository-1.0/Vte-2.91.typelib")"
+if [[ "${VTE_TYPELIB}" != "/usr/lib/${TRIPLET}/girepository-1.0/Vte-2.91.typelib" ]]; then
+    cp -a "${VTE_TYPELIB}" "${RUNTIME_ROOT}/usr/lib/${TRIPLET}/girepository-1.0/"
+fi
 for source in \
     "/usr/lib/${TRIPLET}/gtk-3.0" \
     "/usr/lib/${TRIPLET}/gdk-pixbuf-2.0" \
@@ -113,7 +152,7 @@ fi
 
 NATIVE_SEEDS=(
     "/usr/lib/${TRIPLET}/libgtk-3.so.0"
-    "/usr/lib/${TRIPLET}/libvte-2.91.so.0"
+    "$(runtime_source_path "/usr/lib/${TRIPLET}/libvte-2.91.so.0")"
     "/usr/lib/${TRIPLET}/libsecret-1.so.0"
     "${PYTHON_BINARY}"
     /usr/bin/ssh
@@ -125,7 +164,10 @@ NATIVE_SEEDS=(
 declare -A SEEN_ELF=()
 ELF_QUEUE=()
 for seed in "${NATIVE_SEEDS[@]}"; do
-    [[ -e "${seed}" ]] && ELF_QUEUE+=("${seed}")
+    if [[ -e "${seed}" || -L "${seed}" ]]; then
+        copy_runtime_path "${seed}"
+        ELF_QUEUE+=("${seed}")
+    fi
 done
 while IFS= read -r candidate; do
     ELF_QUEUE+=("${candidate}")
@@ -158,6 +200,22 @@ while (( queue_index < ${#ELF_QUEUE[@]} )); do
         ELF_QUEUE+=("${library}")
     done < <(ldd "${elf}" 2>/dev/null | awk '/=> \//{print $3} /^\//{print $1}' | sort -u)
 done
+
+# Directories copied above can contain symlinks whose targets live elsewhere
+# in the merged-/usr host filesystem. Copy and retarget those dependencies so
+# every link resolves within the private runtime rather than through the host.
+while IFS= read -r broken_link; do
+    logical_path="${broken_link#"${RUNTIME_ROOT}"}"
+    original="$(runtime_source_path "${logical_path}")"
+    if [[ -L "${original}" && -e "${original}" ]]; then
+        copy_runtime_path "${original}"
+    fi
+done < <(find "${RUNTIME_ROOT}" -xtype l -print)
+
+if broken_link="$(find "${RUNTIME_ROOT}" -xtype l -print -quit)" && [[ -n "${broken_link}" ]]; then
+    echo "Private runtime contains an unresolved symlink: ${broken_link#"${RUNTIME_ROOT}"}" >&2
+    exit 1
+fi
 
 # Make module caches relocatable to the fixed private installation prefix.
 while IFS= read -r cache; do
@@ -255,6 +313,7 @@ cp "${PACKAGE_ROOT}/DEBIAN/postinst" "${PACKAGE_ROOT}/DEBIAN/postrm"
 PYTHONDONTWRITEBYTECODE=1 SSHMANAGER_ROOT="${APP_ROOT}" "${PACKAGE_ROOT}/usr/bin/sshmanager" --check
 
 dpkg-deb --root-owner-group --build "${PACKAGE_ROOT}" "${OUTPUT}"
+bash "${ROOT_DIR}/tests/test_deb_runtime.sh" "${OUTPUT}"
 (
     cd "${ROOT_DIR}/dist"
     sha256sum "$(basename "${OUTPUT}")" > "$(basename "${OUTPUT}").sha256"

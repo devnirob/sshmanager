@@ -93,6 +93,31 @@ class NewSSHSessionTests(unittest.TestCase):
 
         self.assertEqual(opened, [])
 
+    def test_new_ssh_tab_reports_terminal_construction_failure(self):
+        messages = []
+        profile = ConnectionProfile.create("Server")
+        profile.host = "192.0.2.10"
+        profile.username = "nirob"
+
+        class Sessions:
+            kind = "SSH"
+            factory = staticmethod(lambda: (_ for _ in ()).throw(TypeError("VTE runtime unavailable")))
+            password = ""
+
+            @staticmethod
+            def emit(signal, message):
+                if signal == "status-changed":
+                    messages.append(message)
+
+        Sessions.profile = profile
+
+        from sshmanager.session_tabs import SessionTabs
+
+        session = SessionTabs.open_session(Sessions(), connect=True)
+
+        self.assertIsNone(session)
+        self.assertEqual(messages, ["Could not open SSH tab: VTE runtime unavailable"])
+
 
 if __name__ == "__main__":
     unittest.main()

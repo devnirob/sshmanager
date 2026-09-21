@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.1.2 — 2026-09-21
+
+- Restore the VTE shared-library symlink in the offline runtime so SSH terminal
+  tabs open on systems without a separately installed VTE package.
+- Make the package self-check verify that the VTE terminal type can load.
+- Report terminal construction failures in the status bar instead of leaving a
+  tab button that appears unresponsive.
+
 ## 2.1.1 — 2026-09-10
 
 - Fix the New SSH Tab action so it saves and validates the current server form

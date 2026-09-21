@@ -48,7 +48,9 @@ def missing_dependencies() -> list[str]:
     try:
         import gi
         gi.require_version("Vte", "2.91")
-        from gi.repository import Vte  # noqa: F401
-    except (ImportError, ValueError):
+        from gi.repository import Vte
+        if Vte.Terminal.__gtype__.name == "void":
+            raise RuntimeError("VTE terminal type is unavailable")
+    except (ImportError, RuntimeError, TypeError, ValueError):
         missing.append("gir1.2-vte-2.91")
     return missing
