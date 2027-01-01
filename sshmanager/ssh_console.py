@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 import signal
+import unicodedata
 
 import gi
 
@@ -43,6 +44,16 @@ def ssh_exit_message(status: int) -> str:
     if exit_code < 0:
         return f"SSH session was stopped by signal {-exit_code}."
     return f"SSH session ended with exit code {exit_code}."
+
+
+def paste_preview(text: str) -> str | None:
+    """Identify control characters and directional overrides before pasting."""
+    if not any(unicodedata.category(c) == "Cc" or
+               unicodedata.bidirectional(c) in {"LRE", "RLE", "LRO", "RLO", "PDF", "LRI", "RLI", "FSI", "PDI"}
+               for c in text):
+        return None
+    return "".join(c if c.isprintable() or c == "\n" else ascii(c)[1:-1]
+                   for c in text)
 
 
 class SSHConsoleWidget(Gtk.Box):
@@ -95,7 +106,12 @@ class SSHConsoleWidget(Gtk.Box):
         native_button.connect("clicked", lambda *_: self.open_native_terminal())
         toolbar.pack_end(native_button, False, False, 0)
 
+        self.base_font = Pango.FontDescription("Monospace 11")
         self.font_size = 11
+        font = Gtk.Button.new_from_icon_name("preferences-desktop-font-symbolic", Gtk.IconSize.BUTTON)
+        font.set_tooltip_text("Choose a fixed-width font for this tab")
+        font.connect("clicked", self._choose_font)
+        toolbar.pack_start(font, False, False, 0)
         for label, delta in (("−", -1), ("100%", 0), ("+", 1)):
             button = Gtk.Button(label=label)
             button.set_tooltip_text("Reset text size" if not delta else "Change terminal text size")
@@ -130,7 +146,7 @@ class SSHConsoleWidget(Gtk.Box):
         self.terminal.set_scroll_on_output(False)
         self.terminal.set_scroll_on_keystroke(True)
         self.terminal.set_mouse_autohide(True)
-        self.terminal.set_font(Pango.FontDescription("Monospace 11"))
+        self.terminal.set_font(self.base_font)
         self.terminal.set_enable_bidi(True)
         self.terminal.set_enable_shaping(True)
         self.terminal.connect("child-exited", self._on_child_exited)
@@ -143,9 +159,25 @@ class SSHConsoleWidget(Gtk.Box):
 
         self._write_banner("Choose a saved server and press Connect.")
 
+    def _choose_font(self, _button):
+        dialog = Gtk.FontChooserDialog(title="Terminal font", transient_for=self.get_toplevel())
+        dialog.set_filter_func(lambda family, face, data: family.is_monospace(), None)
+        dialog.set_font_desc(self.base_font)
+        try:
+            if dialog.run() == Gtk.ResponseType.OK:
+                selected = dialog.get_font_desc()
+                if selected:
+                    self.base_font = selected
+                    self._zoom(0)
+        finally:
+            dialog.destroy()
+
     def _zoom(self, delta: int) -> None:
-        self.font_size = max(7, min(32, self.font_size + delta)) if delta else 11
-        self.terminal.set_font(Pango.FontDescription(f"Monospace {self.font_size}"))
+        size = self.font_size + delta if delta else self.base_font.get_size() / Pango.SCALE
+        self.font_size = max(7, min(32, size))
+        font = self.base_font.copy()
+        font.set_size(round(self.font_size * Pango.SCALE))
+        self.terminal.set_font(font)
         self.terminal.grab_focus()
 
     def _show_find(self) -> None:
@@ -196,11 +228,40 @@ class SSHConsoleWidget(Gtk.Box):
             show_reader(self.terminal, self._status)
 
     def paste_clipboard(self) -> None:
-        self.terminal.paste_clipboard()
+        value = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).wait_for_text()
+        if not value:
+            return
+        preview = paste_preview(value)
+        if preview is not None:
+            dialog = Gtk.Dialog(title="Review terminal paste", transient_for=self.get_toplevel(),
+                                modal=True, destroy_with_parent=True)
+            dialog.add_button("Cancel", Gtk.ResponseType.CANCEL)
+            dialog.add_button("Paste", Gtk.ResponseType.OK)
+            dialog.set_default_response(Gtk.ResponseType.CANCEL)
+            dialog.set_default_size(580, 320)
+            area = dialog.get_content_area()
+            area.set_border_width(12)
+            area.pack_start(Gtk.Label(label="Newlines or control characters may run commands immediately.",
+                                       wrap=True), False, False, 8)
+            scroll = Gtk.ScrolledWindow()
+            view = Gtk.TextView(editable=False, wrap_mode=Gtk.WrapMode.WORD_CHAR)
+            view.get_buffer().set_text(preview)
+            scroll.add(view)
+            area.pack_start(scroll, True, True, 0)
+            dialog.show_all()
+            try:
+                if dialog.run() != Gtk.ResponseType.OK:
+                    return
+            finally:
+                dialog.destroy()
+        self.terminal.paste_text(value)
 
     def _on_terminal_key_press(self, _terminal: Vte.Terminal, event: Gdk.EventKey) -> bool:
         modifiers = event.state & Gtk.accelerator_get_default_mod_mask()
         copy_paste_modifiers = Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.SHIFT_MASK
+        if modifiers == Gdk.ModifierType.SHIFT_MASK and event.keyval == Gdk.KEY_Insert:
+            self.paste_clipboard()
+            return True
         if modifiers != copy_paste_modifiers:
             return False
         key = Gdk.keyval_to_lower(event.keyval)

@@ -5,7 +5,7 @@ on:
       tag:
         description: Release tag
         required: true
-        default: v2.2.1
+        default: v2.3.0
   release:
     types: [published]
 permissions:
@@ -52,7 +52,7 @@ jobs:
           cd /opt/sshmanager
           # Mirror the installed launcher for direct imports below.
           export CRYPTOGRAPHY_OPENSSL_NO_LEGACY=1
-          export LD_LIBRARY_PATH="$PWD/runtime/lib/x86_64-linux-gnu:$PWD/runtime/usr/lib/x86_64-linux-gnu"
+          export LD_LIBRARY_PATH="$PWD/runtime/lib/x86_64-linux-gnu:$PWD/runtime/usr/lib/x86_64-linux-gnu:$PWD/runtime/usr/lib/x86_64-linux-gnu/gvfs"
           export PYTHONHOME="$PWD/runtime/usr" PYTHONPATH="$PWD/app:$PWD/runtime/usr/lib/python3/dist-packages"
           export GI_TYPELIB_PATH="$PWD/runtime/usr/lib/x86_64-linux-gnu/girepository-1.0"
           runtime/usr/bin/python3 -P -c 'import sshmanager.ui, sshmanager.reader, sshmanager.sftp'

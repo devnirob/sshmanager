@@ -1,6 +1,6 @@
 # SSH Manager ব্যবহারের নির্দেশিকা
 
-[ডাউনলোড করুন](https://github.com/devnirob/sshmanager/releases/tag/v2.2.1) · [English](../README.md)
+[ডাউনলোড করুন](https://github.com/devnirob/sshmanager/releases/tag/v2.3.0) · [English](../README.md)
 
 Linux, Windows ও Android থেকে একই অ্যাপে SSH টার্মিনাল ও SFTP ফাইল ব্যবস্থাপনা ব্যবহার করা যায়।
 
@@ -11,5 +11,9 @@ Linux, Windows ও Android থেকে একই অ্যাপে SSH টা�
 ## বাংলা লেখা বা tmux থেকে কপি করা
 
 Linux-এ **Shift** চেপে ধরে মাউস দিয়ে লেখা নির্বাচন করুন। তারপর **Ctrl+Shift+C** চাপুন। tmux বা Codex-এ কাজ না করলে **Ctrl+Shift+R** চাপুন। **Read & copy** উইন্ডোতে বাংলা যুক্তাক্ষর পড়া ও লেখা কপি করা সহজ। Windows ও Android-এ কপি আইকন চাপুন। কপি করার আগে দেখে নিন কোনো গোপন তথ্য আছে কি না।
+
+Linux-এ **Include scrollback** চালু করলে টার্মিনালে রাখা সর্বশেষ ২০,০০০ সারির মধ্যে খুঁজতে পারবেন। tmux-এর নিজস্ব ইতিহাস দেখতে আগে tmux-এ স্ক্রল করুন।
+
+Windows ও Android-এ **Filter lines** দিয়ে দরকারি লাইন খুঁজুন। পাশের বোতামটি দিয়ে মিল পাওয়া লাইনের আগে ও পরে তিনটি করে লাইন দেখাতে বা লুকাতে পারবেন। **Copy displayed text** চাপলে পর্দায় দেখানো অংশগুলো কপি হবে। ফাইলের তালিকায় চোখের আইকন দিয়ে লুকানো ফাইল দেখাতে পারবেন।
 
 Windows ও Android সংস্করণ এখনো পরীক্ষামূলক। এই দুই সংস্করণে পাসওয়ার্ড সংরক্ষণ করা হয় না।

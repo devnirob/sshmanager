@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.3.0 — 2027-01-02
+
+- Search Linux reader snapshots with optional local scrollback, choose a fixed-width font per tab and review multiline pastes.
+- Filter Windows and Android terminal output with surrounding lines. Add Alt, navigation and function keys.
+- Paste SSH addresses into new profiles, switch app themes and filter remote folders on Windows and Android.
+- Offer a Windows ZIP alongside the installer. Windows and Android remain previews.
+
 ## 2.2.1 — 2027-01-02
 
 - Fix Linux startup on Fedora and Arch when the legacy OpenSSL provider is absent.
