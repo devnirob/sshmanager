@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import sys
+from pathlib import Path
 
 import gi
 
@@ -63,6 +64,9 @@ class SSHManagerApplication(Gtk.Application):
 def main() -> None:
     if "--check" in sys.argv:
         missing = missing_dependencies()
+        runtime = Path(__file__).resolve().parents[2] / "runtime"
+        if runtime.is_dir() and not (runtime / "usr/lib/x86_64-linux-gnu/libvte-2.91.so.0").is_file():
+            raise SystemExit("Missing bundled VTE library")
         if missing:
             print("Missing packages: " + " ".join(missing))
             raise SystemExit(1)

@@ -334,8 +334,7 @@ class MainWindow(Gtk.ApplicationWindow):
         self._load_profile(self.current_profile())
 
     def _save_clicked(self, _button) -> None:
-        if self._save_form():
-            self._set_status(f"Saved {self.current_profile().name}.")
+        self._save_form()
 
     def _save_form(self) -> bool:
         profile = self.current_profile()
@@ -362,19 +361,34 @@ class MainWindow(Gtk.ApplicationWindow):
             return False
         entered_password = self.password_entry.get_text()
         updated_profiles = [candidate if item.id == candidate.id else item for item in self.profiles]
+        warning = ""
         try:
-            if candidate.save_password:
+            if candidate.save_password and entered_password:
                 self.password_store.save(candidate.id, entered_password)
+            elif profile.save_password:
+                # A failed lookup leaves the field blank. Do not erase an unseen password.
+                if candidate.save_password and self._password_lookup_failed:
+                    warning = "Keyring unavailable. Saved password unchanged."
+                else:
+                    self.password_store.clear(candidate.id)
+        except PasswordStoreError:
+            if candidate.save_password and entered_password:
+                warning = "Password is session-only. Enable or unlock a Secret Service keyring to save it."
             else:
-                self.password_store.clear(candidate.id)
+                warning = "Could not remove the previous password from the keyring."
+            candidate.save_password = False
+        try:
             self.profile_store.save(updated_profiles)
-        except (PasswordStoreError, ProfileStoreError) as error:
+        except ProfileStoreError as error:
             self._show_error("Could not save", str(error))
             return False
         self.profiles = updated_profiles
         self._refresh_profile_list(candidate.id)
         # An unsaved password remains usable for tabs opened in this app run.
+        self.save_password.set_active(candidate.save_password)
+        self.password_entry.set_text(entered_password)
         self._sync_tools(candidate, entered_password)
+        self._set_status(f"Saved {candidate.name}. {warning}".rstrip())
         self._update_summary(candidate)
         return True
 
@@ -395,11 +409,13 @@ class MainWindow(Gtk.ApplicationWindow):
         self.save_password.set_active(profile.save_password)
         self.use_agent.set_active(profile.use_agent)
         self.notes.get_buffer().set_text(profile.notes)
+        self._password_lookup_failed = False
         try:
             password = self.password_store.load(profile.id) if profile.save_password else ""
-        except PasswordStoreError as error:
+        except PasswordStoreError:
+            self._password_lookup_failed = True
             password = ""
-            self._set_status(str(error))
+            self._set_status("Keyring unavailable. Enter a password to connect or unlock your desktop keyring.")
         self.password_entry.set_text(password)
         self._sync_tools(profile, password)
         self._update_summary(profile)

@@ -95,7 +95,7 @@ class SSHConsoleWidget(Gtk.Box):
         self.terminal.set_scroll_on_output(False)
         self.terminal.set_scroll_on_keystroke(True)
         self.terminal.set_mouse_autohide(True)
-        self.terminal.set_font(Pango.FontDescription("Hack 10.5"))
+        self.terminal.set_font(Pango.FontDescription("Monospace 11"))
         self.terminal.connect("child-exited", self._on_child_exited)
         self.terminal.connect("key-press-event", self._on_terminal_key_press)
         self.pack_start(self.terminal, True, True, 0)

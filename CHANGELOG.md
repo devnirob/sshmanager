@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.3 — 2027-01-01
+
+- Allow profile saves and SSH and SFTP connections when the desktop keyring is unavailable.
+- Use the desktop monospace font for evenly spaced terminal text.
+
 ## 2.1.2 — 2026-09-21
 
 - Restore the VTE shared-library symlink in the offline runtime so SSH terminal

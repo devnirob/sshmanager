@@ -23,12 +23,14 @@ SSH Manager is a native Linux SSH client and SFTP file manager for people who wa
 
 ## Offline Debian/Ubuntu installation
 
-Download `ssh-manager_2.1.2_amd64.deb` and its checksum from the [GitHub Releases page](https://github.com/devnirob/sshmanager/releases), then run:
+Download `ssh-manager_2.1.3_amd64.deb` and its checksum from the [GitHub Releases page](https://github.com/devnirob/sshmanager/releases), then run:
 
 ```bash
-sha256sum -c ssh-manager_2.1.2_amd64.deb.sha256
-sudo apt install ./ssh-manager_2.1.2_amd64.deb
+sha256sum -c ssh-manager_2.1.3_amd64.deb.sha256
+sudo apt install ./ssh-manager_2.1.3_amd64.deb
 ```
+
+For offline installation use `sudo apt install --no-install-recommends ./ssh-manager_2.1.3_amd64.deb` to skip the optional GNOME Keyring package.
 
 Version 2.0's `.deb` is intentionally much larger than the old 17–18 KB package. The old package held only the application source and asked APT to download GTK, VTE, Paramiko, libsecret, OpenSSH, and `sshpass`. The new architecture-specific package includes a private Python/GTK/VTE/Paramiko/OpenSSH runtime, so installation does not need the internet or those extra packages.
 
@@ -68,6 +70,7 @@ Application data is stored under:
 ```
 
 These files and directories use user-only permissions. Passwords are not stored there; saved passwords go to the desktop keyring. See [SECURITY.md](SECURITY.md) for reporting guidance and [SECURITY_AUDIT.md](SECURITY_AUDIT.md) for the version 2.0 review and resolved findings.
+If the keyring is unavailable, SSH Manager saves the server details and keeps the entered password in memory until you switch profiles or close the app. To remember passwords, enable a Secret Service provider such as GNOME Keyring, log out and back in, then select the keyring checkbox and save again.
 
 ## Terminal shortcuts
 

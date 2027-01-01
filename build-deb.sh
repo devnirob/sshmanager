@@ -240,7 +240,7 @@ export GTK_PATH="${RUNTIME}/usr/lib/${TRIPLET}/gtk-3.0"
 export GDK_PIXBUF_MODULE_FILE="${RUNTIME}/usr/lib/${TRIPLET}/gdk-pixbuf-2.0/2.10.0/loaders.cache"
 export XDG_DATA_DIRS="${RUNTIME}/usr/share${XDG_DATA_DIRS:+:${XDG_DATA_DIRS}}"
 export PATH="${RUNTIME}/usr/bin:${PATH}"
-exec "${RUNTIME}/usr/bin/python3" -m sshmanager "$@"
+exec "${RUNTIME}/usr/bin/python3" -P -m sshmanager "$@"
 LAUNCHER
 chmod 0755 "${PACKAGE_ROOT}/usr/bin/sshmanager"
 
@@ -285,6 +285,7 @@ Section: net
 Priority: optional
 Architecture: ${ARCH}
 Depends: libc6 (>= 2.39)
+Recommends: gnome-keyring
 Installed-Size: ${INSTALLED_SIZE}
 Maintainer: Devnirob <robni6970@gmail.com>
 Homepage: https://github.com/devnirob/sshmanager
@@ -321,4 +322,4 @@ bash "${ROOT_DIR}/tests/test_deb_runtime.sh" "${OUTPUT}"
 )
 echo "Built offline package: dist/$(basename "${OUTPUT}")"
 du -h "${OUTPUT}"
-echo "Install without network access: sudo apt install ./dist/$(basename "${OUTPUT}")"
+echo "Install without network access: sudo apt install --no-install-recommends ./dist/$(basename "${OUTPUT}")"
