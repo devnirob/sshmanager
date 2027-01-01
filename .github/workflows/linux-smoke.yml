@@ -1,0 +1,58 @@
+name: Test published Linux packages
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag
+        required: true
+        default: v2.2.0
+  release:
+    types: [published]
+permissions:
+  contents: read
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: fedora:latest
+            extension: rpm
+          - image: archlinux:latest
+            extension: pkg.tar.zst
+          - image: ubuntu:24.04
+            extension: deb
+    steps:
+      - name: Verify and install the public release in a clean container
+        env:
+          TAG: ${{ inputs.tag || github.event.release.tag_name }}
+          IMAGE: ${{ matrix.image }}
+          EXTENSION: ${{ matrix.extension }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          mkdir packages
+          cd packages
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" -p "*.$EXTENSION" -p SHA256SUMS
+          sha256sum -c --ignore-missing SHA256SUMS
+          docker run --rm -i -v "$PWD:/packages:ro" -w /packages "$IMAGE" bash -se <<'CHECK'
+          if command -v dnf; then
+            dnf install -y ./*.rpm
+          elif command -v pacman; then
+            pacman -Syu --noconfirm
+            pacman -U --noconfirm ./*.pkg.tar.zst
+          else
+            apt-get update -qq
+            apt-get install -y --no-install-recommends ./*.deb
+          fi
+          sshmanager --check
+          cd /opt/sshmanager
+          export LD_LIBRARY_PATH="$PWD/runtime/lib/x86_64-linux-gnu:$PWD/runtime/usr/lib/x86_64-linux-gnu"
+          export PYTHONHOME="$PWD/runtime/usr" PYTHONPATH="$PWD/app:$PWD/runtime/usr/lib/python3/dist-packages"
+          export GI_TYPELIB_PATH="$PWD/runtime/usr/lib/x86_64-linux-gnu/girepository-1.0"
+          runtime/usr/bin/python3 -P -c 'import sshmanager.ui, sshmanager.reader, sshmanager.sftp'
+          runtime/usr/bin/ssh -V
+          CHECK
