@@ -5,10 +5,11 @@ from pathlib import Path
 import gi
 
 gi.require_version("Gtk", "3.0")
-from gi.repository import Gio, Gtk
+gi.require_version("Gdk", "3.0")
+from gi.repository import Gdk, Gio, Gtk, Pango
 
 from .config import APP_ID, APP_NAME, CONFIG_DIR, VERSION, ensure_app_dirs
-from .models import ConnectionProfile
+from .models import ConnectionProfile, filter_profiles, profile_from_address
 from .profiles import ProfileStore, ProfileStoreError
 from .secrets import PasswordStore, PasswordStoreError
 from .settings import DEFAULT_THEME, THEME_CHOICES, SettingsStore, SettingsStoreError
@@ -74,7 +75,12 @@ class MainWindow(Gtk.ApplicationWindow):
         root.pack_start(body, True, True, 0)
 
         sidebar = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
-        sidebar.set_size_request(295, -1)
+        sidebar.set_size_request(276, -1)
+        toggle = Gtk.ToggleButton()
+        toggle.set_image(Gtk.Image.new_from_icon_name("view-list-symbolic", Gtk.IconSize.BUTTON))
+        toggle.set_tooltip_text("Hide or show the server library")
+        toggle.connect("toggled", lambda button: sidebar.set_visible(not button.get_active()))
+        header.pack_start(toggle)
         sidebar.get_style_context().add_class("sidebar")
         body.pack_start(sidebar, False, False, 0)
 
@@ -82,15 +88,19 @@ class MainWindow(Gtk.ApplicationWindow):
         brand.set_xalign(0)
         brand.get_style_context().add_class("brand")
         sidebar.pack_start(brand, False, False, 0)
-        sub = Gtk.Label(label="Your saved Linux hosts")
+        sub = self.library_summary = Gtk.Label()
         sub.set_xalign(0)
         sub.get_style_context().add_class("muted-light")
         sidebar.pack_start(sub, False, False, 0)
 
         self.search_entry = Gtk.SearchEntry()
-        self.search_entry.set_placeholder_text("Find a server")
+        self.search_entry.set_placeholder_text("Search servers or tags")
         self.search_entry.connect("search-changed", lambda *_: self._refresh_profile_list(self.current_profile_id))
         sidebar.pack_start(self.search_entry, False, False, 4)
+
+        add = Gtk.Button(label="Add from SSH address")
+        add.connect("clicked", self._add_address)
+        sidebar.pack_start(add, False, False, 0)
 
         scroll = Gtk.ScrolledWindow()
         scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
@@ -115,10 +125,12 @@ class MainWindow(Gtk.ApplicationWindow):
         labels = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
         summary.pack_start(labels, True, True, 0)
         self.server_title = Gtk.Label()
+        self.server_title.set_ellipsize(Pango.EllipsizeMode.END)
         self.server_title.set_xalign(0)
         self.server_title.get_style_context().add_class("server-title")
         labels.pack_start(self.server_title, False, False, 0)
         self.server_subtitle = Gtk.Label()
+        self.server_subtitle.set_ellipsize(Pango.EllipsizeMode.END)
         self.server_subtitle.set_xalign(0)
         labels.pack_start(self.server_subtitle, False, False, 0)
 
@@ -129,6 +141,10 @@ class MainWindow(Gtk.ApplicationWindow):
         files_quick = Gtk.Button(label="Browse Files")
         files_quick.connect("clicked", self._quick_files)
         summary.pack_start(files_quick, False, False, 0)
+        copy = Gtk.Button.new_from_icon_name("edit-copy-symbolic", Gtk.IconSize.BUTTON)
+        copy.set_tooltip_text("Copy saved SSH address without password")
+        copy.connect("clicked", self._copy_address)
+        summary.pack_start(copy, False, False, 0)
 
         self.notebook = Gtk.Notebook()
         content.pack_start(self.notebook, True, True, 0)
@@ -144,6 +160,7 @@ class MainWindow(Gtk.ApplicationWindow):
         self.notebook.append_page(self.sftp_sessions, Gtk.Label(label="SFTP SESSIONS"))
 
         self.status = Gtk.Label(label="Ready")
+        self.status.set_ellipsize(Pango.EllipsizeMode.END)
         self.status.set_xalign(0)
         self.status.get_style_context().add_class("statusbar")
         root.pack_start(self.status, False, False, 0)
@@ -215,7 +232,14 @@ class MainWindow(Gtk.ApplicationWindow):
         intro = Gtk.Label(label="CONNECTION SETTINGS")
         intro.set_xalign(0)
         intro.get_style_context().add_class("eyebrow")
-        card.pack_start(intro, False, False, 0)
+        heading = Gtk.Box(spacing=12)
+        heading.pack_start(intro, False, False, 0)
+        self.tags_entry = Gtk.Entry()
+        self.tags_entry.set_placeholder_text("Tags, e.g. production, web")
+        heading.pack_start(self.tags_entry, True, True, 0)
+        self.favorite = Gtk.CheckButton(label="★ Favorite")
+        heading.pack_end(self.favorite, False, False, 0)
+        card.pack_start(heading, False, False, 0)
 
         grid = Gtk.Grid(column_spacing=16, row_spacing=12)
         grid.set_column_homogeneous(True)
@@ -281,7 +305,54 @@ class MainWindow(Gtk.ApplicationWindow):
         button.connect("clicked", callback)
         parent.pack_start(button, True, True, 0)
 
+    def _copy_address(self, _button) -> None:
+        profile = self.current_profile()
+        if profile.validate():
+            self._set_status("Save a valid server first.")
+            return
+        host = f"[{profile.host}]" if ":" in profile.host and not profile.host.startswith("[") else profile.host
+        address = f"ssh://{profile.username}@{host}:{profile.port}"
+        Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).set_text(address, -1)
+        self._set_status("Copied saved SSH address.")
+
+    def _add_address(self, _button) -> None:
+        dialog = Gtk.Dialog(title="Add from SSH address", transient_for=self, modal=True)
+        dialog.add_button("Cancel", Gtk.ResponseType.CANCEL)
+        dialog.add_button("Add server", Gtk.ResponseType.OK)
+        dialog.set_default_response(Gtk.ResponseType.OK)
+        entry = Gtk.Entry()
+        entry.set_width_chars(44)
+        entry.set_activates_default(True)
+        entry.set_placeholder_text("user@host:22 or ssh://user@host:22")
+        area = dialog.get_content_area()
+        area.set_border_width(16)
+        area.add(Gtk.Label(label="Enter an SSH address without a password."))
+        area.add(entry)
+        error = Gtk.Label()
+        area.add(error)
+        dialog.show_all()
+        try:
+            while dialog.run() == Gtk.ResponseType.OK:
+                try:
+                    profile = profile_from_address(entry.get_text())
+                    self.profile_store.save(self.profiles + [profile])
+                except (ValueError, ProfileStoreError) as exc:
+                    error.set_text(str(exc))
+                    continue
+                self.profiles.append(profile)
+                self.current_profile_id = profile.id
+                self.search_entry.set_text("")
+                self._refresh_profile_list(profile.id)
+                self._load_profile(profile)
+                self.notebook.set_current_page(0)
+                self._set_status("Server added. Review authentication before connecting.")
+                break
+        finally:
+            dialog.destroy()
+
     def _new_profile(self, _button) -> None:
+        self.search_entry.set_text("")
+        self.notebook.set_current_page(0)
         profile = ConnectionProfile.create()
         self.profiles.append(profile)
         self.profile_store.save(self.profiles)
@@ -344,6 +415,8 @@ class MainWindow(Gtk.ApplicationWindow):
         except ValueError:
             self._show_error("Invalid port", "Port must be a number between 1 and 65535.")
             return False
+        candidate.favorite = self.favorite.get_active()
+        candidate.tags = self.tags_entry.get_text().strip()
         candidate.name = self.name_entry.get_text().strip()
         candidate.host = self.host_entry.get_text().strip()
         candidate.username = self.username_entry.get_text().strip()
@@ -383,6 +456,8 @@ class MainWindow(Gtk.ApplicationWindow):
             self._show_error("Could not save", str(error))
             return False
         self.profiles = updated_profiles
+        if entered_password:
+            self._password_lookup_failed = False
         self._refresh_profile_list(candidate.id)
         # An unsaved password remains usable for tabs opened in this app run.
         self.save_password.set_active(candidate.save_password)
@@ -393,12 +468,14 @@ class MainWindow(Gtk.ApplicationWindow):
         return True
 
     def _on_profile_selected(self, _listbox, row) -> None:
-        if row is None or not hasattr(row, "profile_id"):
+        if row is None or not hasattr(row, "profile_id") or row.profile_id == self.current_profile_id:
             return
         self.current_profile_id = row.profile_id
         self._load_profile(self.current_profile())
 
     def _load_profile(self, profile: ConnectionProfile) -> None:
+        self.favorite.set_active(profile.favorite)
+        self.tags_entry.set_text(profile.tags)
         self.name_entry.set_text(profile.name)
         self.host_entry.set_text(profile.host)
         self.username_entry.set_text(profile.username)
@@ -438,21 +515,32 @@ class MainWindow(Gtk.ApplicationWindow):
         query = self.search_entry.get_text().casefold() if hasattr(self, "search_entry") else ""
         for child in self.profile_list.get_children():
             self.profile_list.remove(child)
-        for profile in self.profiles:
-            haystack = f"{profile.name} {profile.host} {profile.username}".casefold()
-            if query and query not in haystack:
-                continue
+        matches = filter_profiles(self.profiles, query)
+        total = len(self.profiles)
+        count = sum(p.favorite for p in self.profiles)
+        self.library_summary.set_text(f"{len(matches)} of {total} servers" if query else
+                                      f"{total} saved  ·  {count} favorites")
+        for profile in matches:
             row = Gtk.ListBoxRow()
             row.profile_id = profile.id
             box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
             box.set_border_width(10)
-            title = Gtk.Label(label=profile.name or "Unnamed server")
+            title = Gtk.Label(label=("★  " if profile.favorite else "") + (profile.name or "Unnamed server"))
+            title.set_ellipsize(Pango.EllipsizeMode.END)
+            title.set_tooltip_text(profile.tags or profile.name)
             title.set_xalign(0)
             box.pack_start(title, False, False, 0)
             address = Gtk.Label(label=f"{profile.host}:{profile.port}" if profile.host else "Not configured")
+            address.set_ellipsize(Pango.EllipsizeMode.END)
             address.set_xalign(0)
             address.get_style_context().add_class("muted-light")
             box.pack_start(address, False, False, 0)
+            if profile.tags:
+                tags = Gtk.Label(label=profile.tags)
+                tags.set_xalign(0)
+                tags.set_ellipsize(Pango.EllipsizeMode.END)
+                tags.get_style_context().add_class("server-tags")
+                box.pack_start(tags, False, False, 0)
             row.add(box)
             self.profile_list.add(row)
             if profile.id == (select_id or self.current_profile_id):
@@ -508,6 +596,7 @@ class MainWindow(Gtk.ApplicationWindow):
 
     def _set_status(self, message: str) -> None:
         self.status.set_text(message)
+        self.status.set_tooltip_text(message)
 
     def _on_close(self, *_args) -> bool:
         self.ssh_sessions.shutdown()

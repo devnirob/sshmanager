@@ -1,104 +1,98 @@
-# SSH Manager — a MobaXterm alternative for Linux
+# SSH Manager
 
-SSH Manager is a native Linux SSH client and SFTP file manager for people who want a focused **MobaXterm alternative on Linux** and a tabbed, **FileZilla-style SFTP client** in one desktop app. It combines saved servers, concurrent SSH terminals, and independent dual-pane SFTP sessions without Electron or a browser.
+**Tabbed SSH terminals and SFTP in one app for Linux, Windows and Android.** Save a server once, open a shell, and browse its files without retyping the connection details. No SSH Manager account or cloud sync required.
 
-## Highlights
+[Download 2.2.0](https://github.com/devnirob/sshmanager/releases/tag/v2.2.0) · [First connection](#first-connection) · [Copy from tmux and Codex](#copy-from-tmux-and-codex) · [Report a problem](https://github.com/devnirob/sshmanager/issues/new) · [বাংলা](docs/bn.md)
 
-- Open multiple independent SSH terminal tabs at the same time.
-- Open multiple independent SFTP tabs, each connected to its own server.
-- Browse local and remote files side by side like FileZilla.
-- Open or edit local files by double-clicking or using the right-click menu.
-- Right-click local files to open/edit, upload, rename, trash, copy paths, create folders, or refresh.
-- Right-click remote files to download, rename, delete, copy paths, create folders, or refresh.
-- Select one item normally, use Ctrl/Shift for multiple items, and avoid stale selections across panes.
-- Upload and download multiple files or complete directory trees away from the UI thread.
-- See the active filename, current-file bytes, overall progress, completed file count,
-  remaining bytes, transfer speed, and ETA during every batch transfer.
-- Accelerate batches of small files with up to four SFTP channels, pipelined
-  uploads, and bounded download prefetching.
-- Authenticate with passwords, private keys, or the SSH agent, including jump hosts.
-- Save passwords in the Linux keyring through libsecret instead of a plaintext config file.
-- Verify a new SFTP server's SHA-256 host-key fingerprint before trusting it.
-- Use VS Code Dark, Light, or System colors in the app and terminal.
+![SSH Manager on Linux showing two separate SSH tabs, a searchable server library and terminal search](docs/terminal.png)
 
-## Offline Debian/Ubuntu installation
+## Download
 
-Download `ssh-manager_2.1.3_amd64.deb` and its checksum from the [GitHub Releases page](https://github.com/devnirob/sshmanager/releases), then run:
+| Platform | Package | Requirements |
+| --- | --- | --- |
+| Debian / Ubuntu | [Download .deb](https://github.com/devnirob/sshmanager/releases/download/v2.2.0/ssh-manager_2.2.0_amd64.deb) | x86-64, glibc 2.39+ |
+| Fedora | [Download .rpm](https://github.com/devnirob/sshmanager/releases/download/v2.2.0/ssh-manager-2.2.0-1.x86_64.rpm) | x86-64, glibc 2.39+, preview |
+| Arch Linux | [Download .pkg.tar.zst](https://github.com/devnirob/sshmanager/releases/download/v2.2.0/ssh-manager-2.2.0-1-x86_64.pkg.tar.zst) | x86-64, glibc 2.39+, preview |
+| Other Linux desktops | [Download AppImage](https://github.com/devnirob/sshmanager/releases/download/v2.2.0/SSH-Manager-2.2.0-x86_64.AppImage) | x86-64, glibc 2.39+ |
+| Windows | [Download setup.exe](https://github.com/devnirob/sshmanager/releases/download/v2.2.0/SSH-Manager-2.2.0-Windows-x64-Setup.exe) | Windows x64, unsigned preview |
+| Android | [Download APK](https://github.com/devnirob/sshmanager/releases/download/v2.2.0/SSH-Manager-2.2.0-Android.apk) | Android 7+ on ARM64, ARMv7 or x86-64, preview |
 
-```bash
-sha256sum -c ssh-manager_2.1.3_amd64.deb.sha256
-sudo apt install ./ssh-manager_2.1.3_amd64.deb
+Download the [SHA-256 checksums](https://github.com/devnirob/sshmanager/releases/download/v2.2.0/SHA256SUMS) beside your package. On Linux use `sha256sum --check --ignore-missing SHA256SUMS`. On Windows use PowerShell’s `Get-FileHash` and compare the result. Install only packages you trust.
+
+<details>
+<summary>Linux installation commands</summary>
+
+Choose one method from your downloads folder.
+
+```sh
+# Debian or Ubuntu
+sudo apt install ./ssh-manager_2.2.0_amd64.deb
+
+# Fedora
+sudo dnf install ./ssh-manager-2.2.0-1.x86_64.rpm
+
+# Arch
+sudo pacman -U ./ssh-manager-2.2.0-1-x86_64.pkg.tar.zst
+
+# AppImage, without a system install
+chmod +x SSH-Manager-2.2.0-x86_64.AppImage
+./SSH-Manager-2.2.0-x86_64.AppImage
 ```
 
-For offline installation use `sudo apt install --no-install-recommends ./ssh-manager_2.1.3_amd64.deb` to skip the optional GNOME Keyring package.
+If FUSE is unavailable, use `./SSH-Manager-2.2.0-x86_64.AppImage --appimage-extract-and-run`. For offline Debian installation, add `--no-install-recommends` to skip the optional GNOME Keyring package. Run `sshmanager --check` after installing a system package to check runtime dependencies.
 
-Version 2.0's `.deb` is intentionally much larger than the old 17–18 KB package. The old package held only the application source and asked APT to download GTK, VTE, Paramiko, libsecret, OpenSSH, and `sshpass`. The new architecture-specific package includes a private Python/GTK/VTE/Paramiko/OpenSSH runtime, so installation does not need the internet or those extra packages.
+</details>
 
-The offline package targets 64-bit (`amd64`) Debian/Ubuntu desktops with glibc 2.39 or newer (for example Debian 13 or Ubuntu 24.04). It does not bundle the Linux kernel, graphics stack, desktop session, or glibc. Build on the oldest distribution you intend to support when redistributing a locally built package.
+## First connection
 
-After installation, launch **SSH Manager** from the application menu or run:
+1. On Linux, click **Add from SSH address** and enter an address such as `deploy@web.example.org:2222`. On Windows or Android, choose **Add server** and enter the host, port and username separately. Replace the example with a server you manage.
+2. Save a name and tags like `staging, web`. Mark **Favorite** to keep frequently used servers at the top. Search for `web 2222` to match both fields.
+3. Choose **Open SSH** for a terminal or **Browse Files** for SFTP. On Windows and Android use **SSH** or **SFTP** and enter your password or choose a private key. Verify first-use host fingerprints through a trusted channel.
+4. Open another tab to work on a second machine without interrupting the first. On Linux **Duplicate tab** opens another connection to the active tab’s server, even if you’ve selected a different library entry.
 
-```bash
-sshmanager
-```
+![Linux server details with a favorite, tags, SSH agent and jump host settings](docs/library.png)
 
-## Getting started
+## Copy from tmux and Codex
 
-1. Create or select a server in the Server Library.
-2. Enter its hostname, username, port, and authentication details.
-3. Select **Save Server**.
-4. Select **Open SSH** or **Browse Files**. Each click creates a separate connection tab.
-5. Use **+ New SSH Tab** or **+ New SFTP Tab** after selecting another server to keep several sessions open together.
+When a terminal program captures mouse input, hold **Shift** while dragging and press **Ctrl+Shift+C** on Linux. If the selection still disappears, use **Read & copy** or **Ctrl+Shift+R**. This freezes the visible screen in a separate selectable view. It does not run a command on your server. In tmux, scroll to the lines you want first.
 
-## SFTP file management
+On Windows and Android, tap the copy icon to read the selection or current terminal buffer. The reader lays out Unicode text as paragraphs, which helps with Bangla and other scripts that can look uneven in fixed-width terminal cells. Check the selection for secrets before sharing it.
 
-The left pane is the local computer and the right pane is the remote server. A normal click replaces the selection; Ctrl-click toggles items; Shift-click selects a range. Selecting the opposite pane clears the old pane's selection.
+| Linux terminal action | Shortcut |
+| --- | --- |
+| Search scrollback, then Next or Previous | Ctrl+Shift+F |
+| Copy selection or open the reader | Ctrl+Shift+C |
+| Read and copy the visible screen | Ctrl+Shift+R |
+| Paste | Ctrl+Shift+V |
 
-Double-click a local folder to enter it, or double-click a local file to open it in the desktop's default editor/application. Remote folders open on double-click; remote files download to the current local folder. Downloads ask before replacing or merging existing local items. Right-click either pane for the complete action menu. The main Refresh Both button reloads both current folders. Local delete operations go to the desktop Trash; remote deletes are permanent and require confirmation.
+## SFTP file transfers
 
-## Security
+![Linux dual-pane SFTP file manager with local website files and the remote web folder](docs/files.png)
 
-On a first SFTP connection, compare the displayed SHA-256 fingerprint with a value obtained from the server administrator through a separate trusted channel. SSH host-key changes and SFTP host-key changes are rejected.
+All screenshots show the Linux app with sample data. **Linux** supports multiple selections, directory transfers, rename, progress and ETA. Double-click a local file to open it or a remote file to download it. Right-click for more actions. Remote deletion is permanent.
 
-Application data is stored under:
+**Windows** shows local and remote panes when the window is wide enough. Choose a local folder and click a file to upload or download. **Android** uses the system file picker. The preview clients support individual files, folder creation, rename, copy path and delete. Use a new name when an existing file would conflict.
 
-```text
-~/.config/sshmanager/
-├── profiles.json
-├── settings.json
-└── known_hosts
-```
+## Which edition should I use?
 
-These files and directories use user-only permissions. Passwords are not stored there; saved passwords go to the desktop keyring. See [SECURITY.md](SECURITY.md) for reporting guidance and [SECURITY_AUDIT.md](SECURITY_AUDIT.md) for the version 2.0 review and resolved findings.
-If the keyring is unavailable, SSH Manager saves the server details and keeps the entered password in memory until you switch profiles or close the app. To remember passwords, enable a Secret Service provider such as GNOME Keyring, log out and back in, then select the keyring checkbox and save again.
+The Linux edition uses GTK, VTE, OpenSSH and Paramiko. It offers an alternative to switching between a terminal and a FileZilla-style file manager, with saved jump hosts, SSH agent support, a desktop keyring, per-tab zoom and three themes.
 
-## Terminal shortcuts
+Windows and Android use Flutter, DartSSH2, xterm.dart and a Rust validation library. They include live terminal tabs, SFTP sessions, profile search, favorites, key authentication and saved host fingerprints. They do not yet include the Linux keyring, agent, jump hosts or recursive folder transfers. Passwords and key passphrases are session-only. These are early builds. Try them on a test server first.
 
-| Action | Shortcut |
-|---|---|
-| Copy selected text | `Ctrl+Shift+C` |
-| Paste clipboard text | `Ctrl+Shift+V` |
+## Privacy and host keys
 
-Copy, Paste, Clear, Connect, Disconnect, and Open Separate Terminal are also available from each SSH tab.
+Profiles are local. Keep passwords and private keys out of notes and tags. On Linux, profiles and settings live under `~/.config/sshmanager/`. Password saving needs an unlocked Secret Service keyring. Without one, profile details can still be saved. Linux SSH uses OpenSSH’s accept-new policy. Linux SFTP asks before accepting an unknown fingerprint and stores trusted keys in the app’s known_hosts file. Windows and Android ask on first use and block changed host keys. See [security reporting](SECURITY.md).
 
-## Build and test
+## Help improve SSH Manager
 
-Run the test suite:
+If you hit a problem, [open an issue](https://github.com/devnirob/sshmanager/issues/new) with your OS, package, version and steps to reproduce it. Remove credentials, hostnames and private terminal output. Feedback from Fedora, Arch, Windows and Android users is especially helpful.
 
-```bash
-./test.sh
-```
+If SSH Manager has earned a place in your workflow, a GitHub star helps others find it.
 
-Build the offline `.deb` from an amd64 Debian/Ubuntu development machine where the runtime packages are installed:
+## Build and contribute
 
-```bash
-./build-deb.sh
-```
+- [Linux build and test guide](docs/build.md)
+- [Windows and Android build guide](portable/README.md)
+- [Release notes](CHANGELOG.md) · [MIT license](LICENSE)
 
-The builder collects the private runtime, checks it without using the development Python packages, creates the package in `dist/`, and writes a SHA-256 checksum beside it.
-
-For a lightweight source checkout install (which uses system dependencies), run `./install.sh`.
-
-## Project status and license
-
-Changes are recorded in [CHANGELOG.md](CHANGELOG.md). A source license has not been selected yet; until one is added, the project remains copyright-protected. Copyright notices for libraries redistributed in the offline package are included under `/usr/share/doc/ssh-manager/third-party/`.
+Third-party libraries and fonts retain their own licenses. Linux packages include notices under `/usr/share/doc/ssh-manager/third-party/`.

@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.2.0 — 2027-01-01
+
+- Introduce Windows and Android previews with Flutter terminals, SFTP and Rust input validation.
+- Add Linux RPM, Arch and AppImage builds alongside Debian.
+- Add a selectable screen reader for tmux, Codex and complex scripts, bundle Noto fonts and refresh dark mode.
+- Create a profile from an SSH address, pin favorites and search tags, notes or ports.
+- Duplicate SSH or SFTP tabs. Search terminal history, adjust text size per tab and copy the selected server address.
+- Preserve unsaved edits while filtering the library. License SSH Manager under MIT.
+
 ## 2.1.3 — 2027-01-01
 
 - Allow profile saves and SSH and SFTP connections when the desktop keyring is unavailable.

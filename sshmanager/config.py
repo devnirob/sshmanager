@@ -5,7 +5,7 @@ from pathlib import Path
 
 APP_ID = "io.github.nirob.SSHManager"
 APP_NAME = "SSH Manager"
-VERSION = "2.1.3"
+VERSION = "2.2.0"
 
 
 def _xdg_path(variable: str, fallback: Path) -> Path:

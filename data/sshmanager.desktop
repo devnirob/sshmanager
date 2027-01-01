@@ -2,8 +2,9 @@
 Type=Application
 Version=1.0
 Name=SSH Manager
+Name[bn]=এসএসএইচ ম্যানেজার
 GenericName=Tabbed SSH and SFTP Client
-Comment=MobaXterm and FileZilla alternative for Linux SSH and SFTP workflows
+Comment=Open tabbed SSH terminals and transfer files over SFTP
 Exec=sshmanager
 Icon=io.github.nirob.SSHManager
 Terminal=false

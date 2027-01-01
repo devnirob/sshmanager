@@ -37,6 +37,11 @@ class SessionTabs(Gtk.Box):
         new_button.get_style_context().add_class("suggested-action")
         new_button.connect("clicked", lambda *_: self.emit("new-tab-requested"))
         toolbar.pack_start(new_button, False, False, 0)
+        self.duplicate = Gtk.Button(label="Duplicate tab")
+        self.duplicate.set_tooltip_text("Open another connection to the active tab’s server")
+        self.duplicate.set_sensitive(False)
+        self.duplicate.connect("clicked", self._duplicate_tab)
+        toolbar.pack_start(self.duplicate, False, False, 0)
         hint = Gtk.Label(label="Each tab keeps its own server connection")
         hint.set_xalign(0)
         hint.get_style_context().add_class("muted-light")
@@ -63,26 +68,36 @@ class SessionTabs(Gtk.Box):
                 session.set_theme(theme)
 
     def open_session(self, connect: bool = True) -> Gtk.Widget | None:
-        if self.profile is None:
+        return self._open_profile(self.profile, self.password, connect)
+
+    def _duplicate_tab(self, _button) -> None:
+        page = self.notebook.get_current_page()
+        if page >= 0:
+            active = self.notebook.get_nth_page(page)
+            self._open_profile(active.profile, active.password, True)
+
+    def _open_profile(self, source: ConnectionProfile | None, password: str, connect: bool):
+        if source is None:
             self.emit("status-changed", "Select a server first.")
             return None
-        errors = self.profile.validate()
+        errors = source.validate()
         if errors:
             self.emit("status-changed", errors[0])
             return None
 
         # A session gets a snapshot so later profile edits cannot retarget it.
-        profile = ConnectionProfile.from_dict(self.profile.to_dict())
+        profile = ConnectionProfile.from_dict(source.to_dict())
         try:
             session = self.factory()
         except Exception as error:
             self.emit("status-changed", f"Could not open {self.kind} tab: {error}")
             return None
-        session.set_profile(profile, self.password)
+        session.set_profile(profile, password)
         if self.kind == "SSH":
             session.set_theme(self.theme)
         session.connect("status-changed", lambda _widget, message: self.emit("status-changed", message))
         self.sessions.append(session)
+        self.duplicate.set_sensitive(True)
 
         tab = Gtk.Box(spacing=5)
         label = Gtk.Label(label=profile.name or profile.target)
@@ -112,6 +127,7 @@ class SessionTabs(Gtk.Box):
             self.notebook.remove_page(page)
         self.sessions.remove(session)
         if not self.sessions:
+            self.duplicate.set_sensitive(False)
             self.notebook.hide()
             self.empty.show()
         self.emit("status-changed", f"Closed {self.kind} tab.")

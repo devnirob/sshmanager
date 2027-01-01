@@ -11,6 +11,7 @@ gi.require_version("Vte", "2.91")
 from gi.repository import Gdk, GLib, GObject, Gtk, Pango, Vte
 
 from .models import ConnectionProfile
+from .reader import show_reader
 from .system_ssh import ssh_command
 from .themes import TERMINAL_THEMES
 
@@ -71,9 +72,14 @@ class SSHConsoleWidget(Gtk.Box):
         toolbar.pack_start(self.disconnect_button, False, False, 0)
 
         copy_button = Gtk.Button(label="Copy")
-        copy_button.set_tooltip_text("Copy selected text (Ctrl+Shift+C)")
+        copy_button.set_tooltip_text("Copy selection or open a readable snapshot (Ctrl+Shift+C)")
         copy_button.connect("clicked", lambda *_: self.copy_selection())
         toolbar.pack_start(copy_button, False, False, 0)
+
+        reader = Gtk.Button(label="Read & copy")
+        reader.set_tooltip_text("Select text in tmux or Codex (Ctrl+Shift+R)")
+        reader.connect("clicked", lambda _: show_reader(self.terminal, self._status))
+        toolbar.pack_start(reader, False, False, 0)
 
         paste_button = Gtk.Button(label="Paste")
         paste_button.set_tooltip_text("Paste clipboard text (Ctrl+Shift+V)")
@@ -84,11 +90,40 @@ class SSHConsoleWidget(Gtk.Box):
         clear_button.connect("clicked", lambda *_: self.terminal.reset(True, True))
         toolbar.pack_start(clear_button, False, False, 0)
 
-        native_button = Gtk.Button(label="Open Separate Terminal")
+        native_button = Gtk.Button.new_from_icon_name("window-new-symbolic", Gtk.IconSize.BUTTON)
+        native_button.set_tooltip_text("Open a new connection in a separate window")
         native_button.connect("clicked", lambda *_: self.open_native_terminal())
         toolbar.pack_end(native_button, False, False, 0)
 
+        self.font_size = 11
+        for label, delta in (("−", -1), ("100%", 0), ("+", 1)):
+            button = Gtk.Button(label=label)
+            button.set_tooltip_text("Reset text size" if not delta else "Change terminal text size")
+            button.connect("clicked", lambda _, step=delta: self._zoom(step))
+            toolbar.pack_start(button, False, False, 0)
+        find = Gtk.Button(label="Find")
+        find.set_tooltip_text("Find in terminal (Ctrl+Shift+F)")
+        find.connect("clicked", lambda _: self._show_find())
+        toolbar.pack_start(find, False, False, 0)
+        self.find_bar = Gtk.Box(spacing=6)
+        self.find_bar.set_no_show_all(True)
+        self.pack_start(self.find_bar, False, False, 0)
+        self.query = Gtk.SearchEntry()
+        self.query.set_placeholder_text("Find text in this tab")
+        self.query.connect("activate", lambda _: self._find(False))
+        self.query.connect("stop-search", lambda _: self._hide_find())
+        self.find_bar.pack_start(self.query, True, True, 0)
+        for label, callback in (("Previous", lambda _: self._find(True)),
+                                ("Next", lambda _: self._find(False)),
+                                ("Close", lambda _: self._hide_find())):
+            button = Gtk.Button(label=label)
+            button.connect("clicked", callback)
+            self.find_bar.pack_start(button, False, False, 0)
+        for child in self.find_bar.get_children():
+            child.show()
+        self.last_query = ""
         self.terminal = Vte.Terminal()
+        self.terminal.search_set_wrap_around(True)
         self.terminal.set_hexpand(True)
         self.terminal.set_vexpand(True)
         self.terminal.set_scrollback_lines(20000)
@@ -96,11 +131,46 @@ class SSHConsoleWidget(Gtk.Box):
         self.terminal.set_scroll_on_keystroke(True)
         self.terminal.set_mouse_autohide(True)
         self.terminal.set_font(Pango.FontDescription("Monospace 11"))
+        self.terminal.set_enable_bidi(True)
+        self.terminal.set_enable_shaping(True)
         self.terminal.connect("child-exited", self._on_child_exited)
         self.terminal.connect("key-press-event", self._on_terminal_key_press)
-        self.pack_start(self.terminal, True, True, 0)
+        pane = Gtk.Box()
+        pane.pack_start(self.terminal, True, True, 0)
+        pane.pack_end(Gtk.Scrollbar(orientation=Gtk.Orientation.VERTICAL,
+                                    adjustment=self.terminal.get_vadjustment()), False, False, 0)
+        self.pack_start(pane, True, True, 0)
 
         self._write_banner("Choose a saved server and press Connect.")
+
+    def _zoom(self, delta: int) -> None:
+        self.font_size = max(7, min(32, self.font_size + delta)) if delta else 11
+        self.terminal.set_font(Pango.FontDescription(f"Monospace {self.font_size}"))
+        self.terminal.grab_focus()
+
+    def _show_find(self) -> None:
+        self.find_bar.show()
+        self.query.grab_focus()
+        self.query.select_region(0, -1)
+
+    def _hide_find(self) -> None:
+        self.find_bar.hide()
+        self.terminal.grab_focus()
+
+    def _find(self, backwards: bool) -> bool:
+        text = self.query.get_text()
+        if not text:
+            return False
+        if text != self.last_query:
+            # VTE uses PCRE2. Quote all metacharacters for a literal search.
+            pattern = GLib.regex_escape_string(text, -1)
+            flags = Vte.REGEX_FLAGS_DEFAULT | 0x400 | 0x8  # MULTILINE, CASELESS
+            regex = Vte.Regex.new_for_search(pattern, -1, flags)
+            self.terminal.search_set_regex(regex, 0)
+            self.last_query = text
+        found = self.terminal.search_find_previous() if backwards else self.terminal.search_find_next()
+        self._status("Match found" if found else "No match in this terminal")
+        return found
 
     def set_theme(self, theme_name: str) -> None:
         self.theme_name = theme_name
@@ -121,6 +191,9 @@ class SSHConsoleWidget(Gtk.Box):
     def copy_selection(self) -> None:
         if self.terminal.get_has_selection():
             self.terminal.copy_clipboard_format(Vte.Format.TEXT)
+            self._status("Copied terminal selection.")
+        else:
+            show_reader(self.terminal, self._status)
 
     def paste_clipboard(self) -> None:
         self.terminal.paste_clipboard()
@@ -131,6 +204,12 @@ class SSHConsoleWidget(Gtk.Box):
         if modifiers != copy_paste_modifiers:
             return False
         key = Gdk.keyval_to_lower(event.keyval)
+        if key == Gdk.KEY_r:
+            show_reader(self.terminal, self._status)
+            return True
+        if key == Gdk.KEY_f:
+            self._show_find()
+            return True
         if key == Gdk.KEY_c:
             self.copy_selection()
             return True

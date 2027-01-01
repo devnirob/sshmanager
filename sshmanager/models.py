@@ -23,6 +23,8 @@ class ConnectionProfile:
     notes: str = ""
     save_password: bool = True
     use_agent: bool = True
+    favorite: bool = False
+    tags: str = ""
 
     @classmethod
     def create(cls, name: str = "New server") -> "ConnectionProfile":
@@ -44,11 +46,12 @@ class ConnectionProfile:
             profile.port = int(profile.port)
         except (TypeError, ValueError):
             profile.port = 22
-        for name in ("name", "host", "username", "remote_path", "key_path", "jump_host", "notes"):
+        for name in ("name", "host", "username", "remote_path", "key_path", "jump_host", "notes", "tags"):
             value = getattr(profile, name)
             setattr(profile, name, value if isinstance(value, str) else "")
         profile.save_password = profile.save_password if isinstance(profile.save_password, bool) else True
         profile.use_agent = profile.use_agent if isinstance(profile.use_agent, bool) else True
+        profile.favorite = profile.favorite is True
         profile.remote_path = profile.remote_path or "/"
         return profile
 
@@ -78,3 +81,36 @@ class ConnectionProfile:
         if not 1 <= self.port <= 65535:
             errors.append("Port must be between 1 and 65535.")
         return errors
+
+
+def profile_from_address(address: str) -> ConnectionProfile:
+    """Parse a literal destination without interpreting shell syntax or credentials."""
+    import ipaddress
+    import re
+
+    match = re.fullmatch(
+        r"(?:ssh://)?([\w.][\w.-]*)@(\[[0-9a-fA-F:]+\]|[a-zA-Z0-9_][a-zA-Z0-9_.-]*)(?::([0-9]{1,5}))?/?",
+        address.strip(),
+    )
+    if not match:
+        raise ValueError("Use user@host, user@host:port or ssh://user@host:port.")
+    username, host, port = match.groups()
+    if host.startswith("["):
+        host = str(ipaddress.IPv6Address(host[1:-1]))
+    profile = ConnectionProfile.create(host)
+    profile.host, profile.username, profile.port = host, username, int(port or 22)
+    profile.save_password = False
+    if profile.validate():
+        raise ValueError(profile.validate()[0])
+    return profile
+
+
+def filter_profiles(profiles: list[ConnectionProfile], query: str) -> list[ConnectionProfile]:
+    terms = query.casefold().split()
+    results = []
+    for profile in profiles:
+        fields = f"{profile.name} {profile.target} {profile.port} {profile.tags} {profile.notes}"
+        text = fields.casefold()
+        if all(term in text for term in terms):
+            results.append(profile)
+    return sorted(results, key=lambda item: not item.favorite)

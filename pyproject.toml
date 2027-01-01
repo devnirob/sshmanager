@@ -1,8 +1,9 @@
 [project]
 name = "sshmanager"
-version = "2.1.3"
-description = "Tabbed MobaXterm alternative for Linux with SSH terminal and SFTP file manager"
+version = "2.2.0"
+description = "Linux SSH client with tabbed terminals, saved servers and dual-pane SFTP"
 readme = "README.md"
+license = {file = "LICENSE"}
 requires-python = ">=3.10"
 authors = [{name = "Devnirob"}]
 keywords = ["ssh", "sftp", "linux", "mobaxterm", "filezilla", "remote-server", "terminal"]

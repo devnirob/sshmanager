@@ -113,6 +113,7 @@ class NewSSHSessionTests(unittest.TestCase):
 
         from sshmanager.session_tabs import SessionTabs
 
+        Sessions._open_profile = SessionTabs._open_profile
         session = SessionTabs.open_session(Sessions(), connect=True)
 
         self.assertIsNone(session)
