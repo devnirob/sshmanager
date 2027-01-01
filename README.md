@@ -2,7 +2,7 @@
 
 **Tabbed SSH terminals and SFTP in one app for Linux, Windows and Android.** Save a server once, open a shell, and browse its files without retyping the connection details. No SSH Manager account or cloud sync required.
 
-[Download 2.2.0](https://github.com/devnirob/sshmanager/releases/tag/v2.2.0) · [First connection](#first-connection) · [Copy from tmux and Codex](#copy-from-tmux-and-codex) · [Report a problem](https://github.com/devnirob/sshmanager/issues/new) · [বাংলা](docs/bn.md)
+[Download 2.2.1](https://github.com/devnirob/sshmanager/releases/tag/v2.2.1) · [First connection](#first-connection) · [Copy from tmux and Codex](#copy-from-tmux-and-codex) · [Report a problem](https://github.com/devnirob/sshmanager/issues/new) · [বাংলা](docs/bn.md)
 
 ![SSH Manager on Linux showing two separate SSH tabs, a searchable server library and terminal search](docs/terminal.png)
 
@@ -10,14 +10,14 @@
 
 | Platform | Package | Requirements |
 | --- | --- | --- |
-| Debian / Ubuntu | [Download .deb](https://github.com/devnirob/sshmanager/releases/download/v2.2.0/ssh-manager_2.2.0_amd64.deb) | x86-64, glibc 2.39+ |
-| Fedora | [Download .rpm](https://github.com/devnirob/sshmanager/releases/download/v2.2.0/ssh-manager-2.2.0-1.x86_64.rpm) | x86-64, glibc 2.39+, preview |
-| Arch Linux | [Download .pkg.tar.zst](https://github.com/devnirob/sshmanager/releases/download/v2.2.0/ssh-manager-2.2.0-1-x86_64.pkg.tar.zst) | x86-64, glibc 2.39+, preview |
-| Other Linux desktops | [Download AppImage](https://github.com/devnirob/sshmanager/releases/download/v2.2.0/SSH-Manager-2.2.0-x86_64.AppImage) | x86-64, glibc 2.39+ |
-| Windows | [Download setup.exe](https://github.com/devnirob/sshmanager/releases/download/v2.2.0/SSH-Manager-2.2.0-Windows-x64-Setup.exe) | Windows x64, unsigned preview |
-| Android | [Download APK](https://github.com/devnirob/sshmanager/releases/download/v2.2.0/SSH-Manager-2.2.0-Android.apk) | Android 7+ on ARM64, ARMv7 or x86-64, preview |
+| Debian / Ubuntu | [Download .deb](https://github.com/devnirob/sshmanager/releases/download/v2.2.1/ssh-manager_2.2.1_amd64.deb) | x86-64, glibc 2.39+ |
+| Fedora | [Download .rpm](https://github.com/devnirob/sshmanager/releases/download/v2.2.1/ssh-manager-2.2.1-1.x86_64.rpm) | x86-64, glibc 2.39+, preview |
+| Arch Linux | [Download .pkg.tar.zst](https://github.com/devnirob/sshmanager/releases/download/v2.2.1/ssh-manager-2.2.1-1-x86_64.pkg.tar.zst) | x86-64, glibc 2.39+, preview |
+| Other Linux desktops | [Download AppImage](https://github.com/devnirob/sshmanager/releases/download/v2.2.1/SSH-Manager-2.2.1-x86_64.AppImage) | x86-64, glibc 2.39+ |
+| Windows | [Download setup.exe](https://github.com/devnirob/sshmanager/releases/download/v2.2.1/SSH-Manager-2.2.0-Windows-x64-Setup.exe) | Windows x64, unsigned preview |
+| Android | [Download APK](https://github.com/devnirob/sshmanager/releases/download/v2.2.1/SSH-Manager-2.2.0-Android.apk) | Android 7+ on ARM64, ARMv7 or x86-64, preview |
 
-Download the [SHA-256 checksums](https://github.com/devnirob/sshmanager/releases/download/v2.2.0/SHA256SUMS) beside your package. On Linux use `sha256sum --check --ignore-missing SHA256SUMS`. On Windows use PowerShell’s `Get-FileHash` and compare the result. Install only packages you trust.
+Download the [SHA-256 checksums](https://github.com/devnirob/sshmanager/releases/download/v2.2.1/SHA256SUMS) beside your package. On Linux use `sha256sum --check --ignore-missing SHA256SUMS`. On Windows use PowerShell’s `Get-FileHash` and compare the result. Install only packages you trust.
 
 <details>
 <summary>Linux installation commands</summary>
@@ -26,20 +26,20 @@ Choose one method from your downloads folder.
 
 ```sh
 # Debian or Ubuntu
-sudo apt install ./ssh-manager_2.2.0_amd64.deb
+sudo apt install ./ssh-manager_2.2.1_amd64.deb
 
 # Fedora
-sudo dnf install ./ssh-manager-2.2.0-1.x86_64.rpm
+sudo dnf install ./ssh-manager-2.2.1-1.x86_64.rpm
 
 # Arch
-sudo pacman -U ./ssh-manager-2.2.0-1-x86_64.pkg.tar.zst
+sudo pacman -U ./ssh-manager-2.2.1-1-x86_64.pkg.tar.zst
 
 # AppImage, without a system install
-chmod +x SSH-Manager-2.2.0-x86_64.AppImage
-./SSH-Manager-2.2.0-x86_64.AppImage
+chmod +x SSH-Manager-2.2.1-x86_64.AppImage
+./SSH-Manager-2.2.1-x86_64.AppImage
 ```
 
-If FUSE is unavailable, use `./SSH-Manager-2.2.0-x86_64.AppImage --appimage-extract-and-run`. For offline Debian installation, add `--no-install-recommends` to skip the optional GNOME Keyring package. Run `sshmanager --check` after installing a system package to check runtime dependencies.
+If FUSE is unavailable, use `./SSH-Manager-2.2.1-x86_64.AppImage --appimage-extract-and-run`. For offline Debian installation, add `--no-install-recommends` to skip the optional GNOME Keyring package. Run `sshmanager --check` after installing a system package to check runtime dependencies.
 
 </details>
 

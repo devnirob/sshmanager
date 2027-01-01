@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.2.1 — 2027-01-02
+
+- Fix Linux startup on Fedora and Arch when the legacy OpenSSL provider is absent.
+- Windows and Android retain the verified 2.2.0 builds.
+
 ## 2.2.0 — 2027-01-01
 
 - Introduce Windows and Android previews with Flutter terminals, SFTP and Rust input validation.

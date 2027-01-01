@@ -5,7 +5,7 @@ on:
       tag:
         description: Release tag
         required: true
-        default: v2.2.0
+        default: v2.2.1
   release:
     types: [published]
 permissions:
@@ -50,6 +50,8 @@ jobs:
           fi
           sshmanager --check
           cd /opt/sshmanager
+          # Mirror the installed launcher for direct imports below.
+          export CRYPTOGRAPHY_OPENSSL_NO_LEGACY=1
           export LD_LIBRARY_PATH="$PWD/runtime/lib/x86_64-linux-gnu:$PWD/runtime/usr/lib/x86_64-linux-gnu"
           export PYTHONHOME="$PWD/runtime/usr" PYTHONPATH="$PWD/app:$PWD/runtime/usr/lib/python3/dist-packages"
           export GI_TYPELIB_PATH="$PWD/runtime/usr/lib/x86_64-linux-gnu/girepository-1.0"

@@ -260,6 +260,8 @@ RUNTIME="${APP_ROOT}/runtime"
 TRIPLET="x86_64-linux-gnu"
 export FONTCONFIG_FILE="$RUNTIME/usr/share/fonts/fonts.conf"
 export PYTHONDONTWRITEBYTECODE=1
+# The private runtime must not depend on a system legacy OpenSSL provider.
+export CRYPTOGRAPHY_OPENSSL_NO_LEGACY=1
 export PYTHONHOME="${RUNTIME}/usr"
 export PYTHONPATH="${APP_ROOT}/app:${RUNTIME}/usr/lib/python3/dist-packages"
 export LD_LIBRARY_PATH="${RUNTIME}/lib/${TRIPLET}:${RUNTIME}/usr/lib/${TRIPLET}${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}"

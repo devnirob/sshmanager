@@ -31,7 +31,7 @@ if broken_link="$(find "${APP_ROOT}/runtime" -xtype l -print -quit)" && [[ -n "$
     exit 1
 fi
 
-PYTHONDONTWRITEBYTECODE=1 SSHMANAGER_ROOT="${APP_ROOT}" "${LAUNCHER}" --check
+OPENSSL_MODULES="$TEST_ROOT/no-legacy" PYTHONDONTWRITEBYTECODE=1 SSHMANAGER_ROOT="${APP_ROOT}" "${LAUNCHER}" --check
 mv "${VTE_LINK}" "${VTE_LINK}.disabled"
 if PYTHONDONTWRITEBYTECODE=1 SSHMANAGER_ROOT="${APP_ROOT}" "${LAUNCHER}" --check >/dev/null 2>&1; then
     echo "Runtime check did not detect the missing VTE library link." >&2

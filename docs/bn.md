@@ -1,6 +1,6 @@
 # SSH Manager ব্যবহারের নির্দেশিকা
 
-[ডাউনলোড করুন](https://github.com/devnirob/sshmanager/releases/tag/v2.2.0) · [English](../README.md)
+[ডাউনলোড করুন](https://github.com/devnirob/sshmanager/releases/tag/v2.2.1) · [English](../README.md)
 
 Linux, Windows ও Android থেকে একই অ্যাপে SSH টার্মিনাল ও SFTP ফাইল ব্যবস্থাপনা ব্যবহার করা যায়।
 
