@@ -3,8 +3,10 @@
 ## Release line
 
 - [2.2.1](https://github.com/devnirob/sshmanager/releases/tag/v2.2.1) fixed missing OpenSSL legacy provider startup. [Clean installation checks](https://github.com/devnirob/sshmanager/actions/runs/53178534174) passed on Ubuntu 24.04, Fedora and Arch.
-- 2.3.0 adds searchable Linux scrollback snapshots, per-tab fonts and paste review. Windows and Android add contextual excerpts, extra keys, light mode, SSH address paste and SFTP filtering. Profile formats are unchanged.
+- [2.3.0](https://github.com/devnirob/sshmanager/releases/tag/v2.3.0) adds searchable Linux scrollback snapshots, per-tab fonts and paste review. Windows and Android add contextual excerpts, extra keys, light mode, SSH address paste and SFTP filtering. Profile formats are unchanged.
 - [Windows CI](https://github.com/devnirob/sshmanager/actions/runs/53178893812) tested startup before packaging. Installer and ZIP are unsigned. The signed Android update installed over 2.2.0 and launched on a physical phone. Neither preview has full Linux feature parity.
+
+All nine 2.3.0 assets matched GitHub SHA-256 digests. [Fedora, Arch and Ubuntu passed](https://github.com/devnirob/sshmanager/actions/runs/53179658975). AppImage extract-and-run launched locally. Tests passed on Linux (38), Flutter (6) and Rust (1). The installed Android APK matched the release hash. Flutter analysis reported six Material import deprecations and one asynchronous context lint in the paste-address handler.
 
 ## How to continue
 
