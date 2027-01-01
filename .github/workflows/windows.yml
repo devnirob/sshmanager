@@ -2,6 +2,7 @@ name: Build Windows
 on:
   workflow_dispatch:
   push:
+    branches: [main]
     paths:
       - 'portable/**'
       - '.github/workflows/windows.yml'
@@ -41,9 +42,13 @@ jobs:
           Start-Sleep -Seconds 8
           if ($process.HasExited -or $process.MainWindowHandle -eq 0) { throw 'No running application window' }
           Stop-Process -Id $process.Id
+          $process.WaitForExit()
+          New-Item -ItemType Directory -Force Output | Out-Null
+          $version = ((Get-Content pubspec.yaml | Select-String "^version: ").Line.Split(" ")[1]).Split("+")[0]
+          Compress-Archive -Path "$dir/*" -DestinationPath "Output/SSH-Manager-$version-Windows-x64.zip"
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" windows-installer.iss
       - uses: actions/upload-artifact@v4
         with:
           name: windows-setup
-          path: portable/Output/*.exe
+          path: portable/Output/*
           if-no-files-found: error

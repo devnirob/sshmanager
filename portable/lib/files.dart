@@ -20,6 +20,8 @@ class _FilesState extends State<Files> {
   List<FileSystemEntity> disk = [];
   List<SftpName> remote = [];
   bool busy = false;
+  bool showHidden = true;
+  final filter = TextEditingController();
   String status = '';
   @override
   void initState() {
@@ -29,6 +31,7 @@ class _FilesState extends State<Files> {
 
   @override
   void dispose() {
+    filter.dispose();
     service?.close();
     super.dispose();
   }
@@ -66,6 +69,8 @@ class _FilesState extends State<Files> {
             ? -1
             : 1,
       );
+    if (!mounted) return;
+    if (path != dest) filter.clear();
     path = dest;
     if (local != null) {
       disk = await local!.list(followLinks: false).toList();
@@ -230,46 +235,89 @@ class _FilesState extends State<Files> {
       ),
     ],
   );
-  Widget remoteFiles() => Column(
-    children: [
-      ListTile(
-        title: Text(path),
-        leading: const Icon(Icons.arrow_upward),
-        onTap: () => run(() async {
-          await load('$path/..');
-        }),
-      ),
-      Expanded(
-        child: ListView.builder(
-          itemCount: remote.length,
-          itemBuilder: (context, i) {
-            final f = remote[i];
-            final dir = f.attr.isDirectory;
-            return ListTile(
-              leading: Icon(dir ? Icons.folder : Icons.download),
-              title: Text(f.filename),
-              subtitle: dir ? null : Text('${f.attr.size ?? 0} bytes'),
-              onTap: () => run(() async {
-                if (dir) {
-                  await load(child(f.filename));
-                } else {
-                  await download(f.filename);
-                }
-              }),
-              trailing: PopupMenuButton<String>(
-                onSelected: (v) => run(() => menu(v, f)),
-                itemBuilder: (_) => [
-                  'Copy path',
-                  'Rename',
-                  'Delete',
-                ].map((v) => PopupMenuItem(value: v, child: Text(v))).toList(),
+  Widget remoteFiles() {
+    final query = filter.text.toLowerCase();
+    final visible = remote
+        .where(
+          (f) =>
+              (showHidden || !f.filename.startsWith('.')) &&
+              f.filename.toLowerCase().contains(query),
+        )
+        .toList();
+    return CustomScrollView(
+      slivers: [
+        SliverToBoxAdapter(
+          child: Column(
+            children: [
+              ListTile(
+                title: Text(path, maxLines: 1, overflow: TextOverflow.ellipsis),
+                trailing: IconButton(
+                  tooltip: showHidden ? 'Hide dotfiles' : 'Show dotfiles',
+                  icon: Icon(
+                    showHidden ? Icons.visibility : Icons.visibility_off,
+                  ),
+                  onPressed: () => setState(() => showHidden = !showHidden),
+                ),
+                leading: const Icon(Icons.arrow_upward),
+                onTap: () => run(() async {
+                  await load('$path/..');
+                }),
               ),
-            );
-          },
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: TextField(
+                  controller: filter,
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(
+                    isDense: true,
+                    hintText: 'Filter this folder',
+                    prefixIcon: const Icon(Icons.search),
+                    suffixIcon: query.isEmpty
+                        ? null
+                        : IconButton(
+                            icon: const Icon(Icons.clear),
+                            onPressed: () => setState(filter.clear),
+                          ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
-      ),
-    ],
-  );
+        if (visible.isEmpty)
+          const SliverToBoxAdapter(
+            child: Center(child: Text('No files to display')),
+          )
+        else
+          SliverList.builder(
+            itemCount: visible.length,
+            itemBuilder: (context, i) {
+              final f = visible[i];
+              final dir = f.attr.isDirectory;
+              return ListTile(
+                leading: Icon(dir ? Icons.folder : Icons.download),
+                title: Text(f.filename),
+                subtitle: dir ? null : Text('${f.attr.size ?? 0} bytes'),
+                onTap: () => run(() async {
+                  if (dir) {
+                    await load(child(f.filename));
+                  } else {
+                    await download(f.filename);
+                  }
+                }),
+                trailing: PopupMenuButton<String>(
+                  onSelected: (v) => run(() => menu(v, f)),
+                  itemBuilder: (_) => ['Copy path', 'Rename', 'Delete']
+                      .map((v) => PopupMenuItem(value: v, child: Text(v)))
+                      .toList(),
+                ),
+              );
+            },
+          ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) => AbsorbPointer(
     absorbing: busy,

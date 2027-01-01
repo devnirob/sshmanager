@@ -1,3 +1,4 @@
+import 'reader.dart';
 import 'dart:convert';
 import 'package:dartssh2/dartssh2.dart';
 import 'package:flutter/material.dart';
@@ -16,7 +17,7 @@ class _ShellState extends State<Shell> {
   final controller = TerminalController();
   SSHSession? shell;
   double size = 14;
-  bool control = false;
+  bool control = false, alt = false;
   @override
   void initState() {
     super.initState();
@@ -37,9 +38,12 @@ class _ShellState extends State<Shell> {
       }
       shell = channel;
       terminal.onOutput = (s) {
-        if (control && s.length == 1) {
-          s = String.fromCharCode(s.codeUnitAt(0) & 31);
-          setState(() => control = false);
+        if (alt || control) {
+          if (control && RegExp(r'^[a-zA-Z@\[\\\]\^_]$').hasMatch(s)) {
+            s = String.fromCharCode(s.codeUnitAt(0) & 31);
+          }
+          if (alt) s = '\x1b$s';
+          setState(() => control = alt = false);
         }
         channel.write(utf8.encode(s));
       };
@@ -73,33 +77,9 @@ class _ShellState extends State<Shell> {
 
   void read() {
     final text = terminal.buffer.getText(controller.selection);
-    showDialog<void>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: const Text('Read & copy'),
-        content: SizedBox(
-          width: 720,
-          child: SingleChildScrollView(
-            child: SelectableText(
-              text,
-              style: const TextStyle(fontSize: 17, height: 1.55),
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(c),
-            child: const Text('Close'),
-          ),
-          FilledButton(
-            onPressed: () {
-              Clipboard.setData(ClipboardData(text: text));
-              Navigator.pop(c);
-            },
-            child: const Text('Copy all'),
-          ),
-        ],
-      ),
+    Navigator.push(
+      context,
+      MaterialPageRoute<void>(builder: (_) => Reader(text)),
     );
   }
 
@@ -162,12 +142,19 @@ class _ShellState extends State<Shell> {
                     return;
                   }
                 }
-                if (mounted) terminal.paste(text);
+                if (mounted) {
+                  setState(() => control = alt = false);
+                  terminal.paste(text);
+                }
               },
             ),
             TextButton(
               onPressed: () => setState(() => control = !control),
               child: Text(control ? 'Ctrl ✓' : 'Ctrl'),
+            ),
+            TextButton(
+              onPressed: () => setState(() => alt = !alt),
+              child: Text(alt ? 'Alt ✓' : 'Alt'),
             ),
             for (final pair in {
               'Esc': TerminalKey.escape,
@@ -176,6 +163,25 @@ class _ShellState extends State<Shell> {
               '↓': TerminalKey.arrowDown,
               '←': TerminalKey.arrowLeft,
               '→': TerminalKey.arrowRight,
+              'Home': TerminalKey.home,
+              'End': TerminalKey.end,
+              'PgUp': TerminalKey.pageUp,
+              'PgDn': TerminalKey.pageDown,
+              for (final key in [
+                TerminalKey.f1,
+                TerminalKey.f2,
+                TerminalKey.f3,
+                TerminalKey.f4,
+                TerminalKey.f5,
+                TerminalKey.f6,
+                TerminalKey.f7,
+                TerminalKey.f8,
+                TerminalKey.f9,
+                TerminalKey.f10,
+                TerminalKey.f11,
+                TerminalKey.f12,
+              ])
+                key.name.toUpperCase(): key,
             }.entries)
               TextButton(
                 onPressed: () => terminal.keyInput(pair.value),

@@ -131,3 +131,18 @@ class Library {
     }
   }
 }
+
+/// Accept a single endpoint only. Never treat a password as a username.
+({String host, String user, int port})? parseAddress(String value) {
+  final match = RegExp(
+    r'^(?:ssh://)?([^@/:\s?#]+)@(?:\[([0-9a-fA-F:]+)\]|([\w.-]+))(?::([0-9]{1,5}))?$',
+  ).firstMatch(value.trim());
+  if (match == null) return null;
+  final port = int.parse(match[4] ?? '22');
+  if (port < 1 || port > 65535) return null;
+  if (match[2] != null &&
+      InternetAddress.tryParse(match[2]!)?.type != InternetAddressType.IPv6) {
+    return null;
+  }
+  return (host: match[2] ?? match[3]!, user: match[1]!, port: port);
+}

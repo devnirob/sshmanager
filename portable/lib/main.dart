@@ -19,23 +19,34 @@ Future<void> main() async {
   runApp(Manager(Library(await SharedPreferences.getInstance())));
 }
 
-class Manager extends StatelessWidget {
+class Manager extends StatefulWidget {
   final Library library;
   const Manager(this.library, {super.key});
+  @override
+  State<Manager> createState() => _ManagerState();
+}
+
+class _ManagerState extends State<Manager> {
+  void toggleTheme() {
+    setState(() => light = !light);
+    widget.library.prefs.setBool('lightTheme', light);
+  }
+
+  late bool light = widget.library.prefs.getBool('lightTheme') ?? false;
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'SSH Manager',
     debugShowCheckedModeBanner: false,
     theme: ThemeData(
-      brightness: Brightness.dark,
+      brightness: light ? Brightness.light : Brightness.dark,
       colorSchemeSeed: const Color(0xff46baff),
-      scaffoldBackgroundColor: const Color(0xff0e1622),
+      scaffoldBackgroundColor: light ? null : const Color(0xff0e1622),
       fontFamilyFallback: const ['Bengali'],
       inputDecorationTheme: const InputDecorationTheme(
         border: OutlineInputBorder(),
       ),
     ),
-    home: Workspace(library),
+    home: Workspace(widget.library, toggleTheme),
   );
 }
 
@@ -48,7 +59,8 @@ class Connection {
 
 class Workspace extends StatefulWidget {
   final Library library;
-  const Workspace(this.library, {super.key});
+  final VoidCallback toggleTheme;
+  const Workspace(this.library, this.toggleTheme, {super.key});
   @override
   State<Workspace> createState() => _WorkspaceState();
 }
@@ -291,7 +303,11 @@ class _WorkspaceState extends State<Workspace> {
     final wide = MediaQuery.sizeOf(context).width >= 850;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('SSH Manager'),
+        title: const Text(
+          'SSH Manager',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
         actions: [
           if (active != null)
             IconButton(
@@ -302,11 +318,20 @@ class _WorkspaceState extends State<Workspace> {
               icon: const Icon(Icons.tab),
             ),
           IconButton(
+            tooltip: 'Switch theme',
+            onPressed: widget.toggleTheme,
+            icon: Icon(
+              Theme.of(context).brightness == Brightness.dark
+                  ? Icons.light_mode_outlined
+                  : Icons.dark_mode_outlined,
+            ),
+          ),
+          IconButton(
             tooltip: 'About',
             onPressed: () => showAboutDialog(
               context: context,
               applicationName: 'SSH Manager',
-              applicationVersion: '2.2.0',
+              applicationVersion: '2.3.0',
             ),
             icon: const Icon(Icons.info_outline),
           ),
@@ -452,6 +477,29 @@ class _EditorState extends State<Editor> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (s == null)
+              TextButton.icon(
+                icon: const Icon(Icons.content_paste),
+                label: const Text('Paste user@host:port'),
+                onPressed: () async {
+                  final data = await Clipboard.getData(Clipboard.kTextPlain);
+                  if (!mounted) return;
+                  final address = parseAddress(data?.text ?? '');
+                  if (address == null) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                          'Copy user@host:port or user@[IPv6]:port first.',
+                        ),
+                      ),
+                    );
+                    return;
+                  }
+                  fields[1].text = address.host;
+                  fields[2].text = address.user;
+                  fields[3].text = address.port.toString();
+                },
+              ),
             for (int i = 0; i < fields.length; i++)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 7),

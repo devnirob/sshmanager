@@ -5,6 +5,23 @@ import 'package:sshmanager/main.dart';
 import 'package:sshmanager/data.dart';
 
 void main() {
+  test('paste SSH endpoints without passwords', () {
+    expect(parseAddress('ssh://me@[2001:db8::1]:2200'), (
+      user: 'me',
+      host: '2001:db8::1',
+      port: 2200,
+    ));
+    expect(parseAddress('me@host')!.port, 22);
+    for (final input in [
+      'me:pass@host',
+      'me@host:65536',
+      'me@host:0',
+      'me@host/path',
+      'me@[:::]',
+    ]) {
+      expect(parseAddress(input), isNull);
+    }
+  });
   const server = Server(
     'বাংলা',
     'example.org',
@@ -39,6 +56,9 @@ void main() {
       await library.save([server]);
       await tester.pumpWidget(Manager(library));
       expect(find.text('SSH'), findsOneWidget);
+      await tester.tap(find.byTooltip('Switch theme'));
+      await tester.pumpAndSettle();
+      expect(library.prefs.getBool('lightTheme'), true);
       await tester.tap(find.text('SSH'));
       await tester.pumpAndSettle();
       expect(find.text('Connect'), findsOneWidget);
