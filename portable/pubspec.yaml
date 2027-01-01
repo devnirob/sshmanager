@@ -1,0 +1,26 @@
+name: sshmanager
+description: SSH Manager for Android and Windows
+publish_to: none
+version: 2.2.0+220
+environment:
+  sdk: ^3.11.0
+dependencies:
+  flutter:
+    sdk: flutter
+  dartssh2: 4.6.0
+  xterm: 4.0.0
+  file_picker: 13.6.3
+  shared_preferences: 2.5.6
+  ffi: ^2.1.4
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/Noto-LICENSE
+  fonts:
+    - family: Bengali
+      fonts:
+        - asset: assets/NotoSansBengali-Regular.ttf

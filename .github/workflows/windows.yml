@@ -1,0 +1,49 @@
+name: Build Windows
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'portable/**'
+      - '.github/workflows/windows.yml'
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: portable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.4'
+          channel: stable
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter test --no-pub
+      - run: flutter build windows --release --no-pub
+      - name: Build Rust library and run validation tests
+        run: |
+          rustc --edition=2021 --test native/core.rs -o core-test.exe
+          if ($LASTEXITCODE) { exit 1 }
+          ./core-test.exe
+          if ($LASTEXITCODE) { exit 1 }
+          rustc --edition=2021 --crate-type cdylib -O native/core.rs -o sshcore.dll
+          if ($LASTEXITCODE) { exit 1 }
+          Copy-Item sshcore.dll build/windows/x64/runner/Release/
+      - name: Check startup and package the application
+        run: |
+          $dir = 'build/windows/x64/runner/Release'
+          Copy-Item ../LICENSE $dir
+          $process = Start-Process "$dir/sshmanager.exe" -PassThru
+          Start-Sleep -Seconds 8
+          if ($process.HasExited -or $process.MainWindowHandle -eq 0) { throw 'No running application window' }
+          Stop-Process -Id $process.Id
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" windows-installer.iss
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-setup
+          path: portable/Output/*.exe
+          if-no-files-found: error
