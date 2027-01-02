@@ -1,6 +1,6 @@
 # Windows and Android builds
 
-Use Flutter 3.50.4, Rust stable and the checked-in dependency lockfile. Run commands from this directory. All connection secrets are session-only. Shared preferences hold saved server details and host key pins. The Rust library checks hostnames and filenames before passing them to the platform.
+Use Flutter 3.50.4, Rust stable and the checked-in dependency lockfile. Run commands from this directory. Passwords can be saved after successful authentication using flutter_secure_storage. Key passphrases stay in memory. Shared preferences hold saved server details and host key pins. The Rust library checks hostnames and filenames before passing them to the platform.
 
 ## Windows x64
 

@@ -196,11 +196,13 @@ class _WorkspaceState extends State<Workspace> {
         available = false;
       }
       if (!mounted) return;
+      setState(() => busy = false);
       final credentials = await showDialog<LoginResult>(
         context: context,
         builder: (_) => Login(s, saved: saved, available: available),
       );
       if (credentials == null || !mounted) return;
+      setState(() => busy = true);
       bool usedPassword = false;
       final client = await widget.library.connect(
         s,
