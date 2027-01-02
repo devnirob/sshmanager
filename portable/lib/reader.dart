@@ -30,12 +30,13 @@ class Reader extends StatefulWidget {
 class _ReaderState extends State<Reader> {
   late final lines = widget.text.split('\n');
   String query = '';
+  int? index;
   bool contextLines = true;
 
   @override
   Widget build(BuildContext context) {
     final blocks = excerpts(lines, query, contextLines ? 3 : 0);
-    final value = blocks.join('\n…\n');
+    final value = index != null ? blocks[index!] : blocks.join('\n…\n');
     return Scaffold(
       appBar: AppBar(
         title: const Text('Read & copy'),
@@ -62,7 +63,10 @@ class _ReaderState extends State<Reader> {
           child: Column(
             children: [
               TextField(
-                onChanged: (v) => setState(() => query = v),
+                onChanged: (v) => setState(() {
+                  index = null;
+                  query = v;
+                }),
                 autocorrect: false,
                 enableSuggestions: false,
                 decoration: InputDecoration(
@@ -73,26 +77,55 @@ class _ReaderState extends State<Reader> {
                     isSelected: contextLines,
                     icon: const Icon(Icons.short_text),
                     selectedIcon: const Icon(Icons.subject),
-                    onPressed: () =>
-                        setState(() => contextLines = !contextLines),
+                    onPressed: () => setState(() {
+                      index = null;
+                      contextLines = !contextLines;
+                    }),
                   ),
                 ),
               ),
               if (query.isNotEmpty)
-                Text(
-                  '${RegExp(RegExp.escape(query), caseSensitive: false).allMatches(widget.text).length} matches · ${blocks.length} excerpts',
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '${RegExp(RegExp.escape(query), caseSensitive: false).allMatches(widget.text).length} matches · ${index == null ? "all" : index! + 1}/${blocks.length}',
+                      ),
+                    ),
+                    if (blocks.length > 1) ...[
+                      IconButton(
+                        tooltip: 'Previous excerpt',
+                        icon: const Icon(Icons.chevron_left),
+                        onPressed: () => setState(
+                          () => index = ((index ?? 0) - 1) % blocks.length,
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Next excerpt',
+                        icon: const Icon(Icons.chevron_right),
+                        onPressed: () => setState(
+                          () => index = ((index ?? -1) + 1) % blocks.length,
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'All excerpts',
+                        icon: const Icon(Icons.list),
+                        onPressed: () => setState(() => index = null),
+                      ),
+                    ],
+                  ],
                 ),
               Expanded(
                 child: blocks.isEmpty
                     ? const Center(child: Text('No matching lines'))
                     : SingleChildScrollView(
-                        key: ValueKey((query, contextLines)),
+                        key: ValueKey((query, contextLines, index)),
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         child: SizedBox(
                           width: double.infinity,
                           child: SelectableText(
                             value,
-                            key: ValueKey((query, contextLines)),
+                            key: ValueKey((query, contextLines, index)),
                             style: const TextStyle(fontSize: 17, height: 1.55),
                           ),
                         ),

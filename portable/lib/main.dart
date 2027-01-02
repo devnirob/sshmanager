@@ -305,8 +305,9 @@ class _WorkspaceState extends State<Workspace> {
                           )
                           .join('\n'),
                       'Review logins',
-                    ))
+                    )) {
                       return;
+                    }
                     for (final server in list) {
                       if (!mounted || busy) break;
                       final before = sessions.length;
