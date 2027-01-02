@@ -89,8 +89,9 @@ class Library {
     Server server,
     String secret,
     String? pem,
-    Future<bool> Function(String) trust,
-  ) async {
+    Future<bool> Function(String) trust, {
+    void Function()? passwordSent,
+  }) async {
     final keys = pem == null
         ? null
         : SSHKeyPair.fromPem(pem, secret.isEmpty ? null : secret);
@@ -111,6 +112,7 @@ class Library {
             : () {
                 if (provided) return null;
                 provided = true;
+                passwordSent?.call();
                 return secret;
               },
         onVerifyHostKey: (type, bytes) {

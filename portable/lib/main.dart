@@ -1,8 +1,10 @@
+import 'dart:io';
+import 'passwords.dart';
 import "package:flutter/foundation.dart";
 import 'dart:convert';
 import 'package:dartssh2/dartssh2.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'data.dart';
@@ -54,6 +56,7 @@ class Connection {
   final Server server;
   final SSHClient client;
   final bool files;
+  bool ended = false;
   Connection(this.server, this.client, this.files);
 }
 
@@ -71,6 +74,42 @@ class _WorkspaceState extends State<Workspace> {
   Connection? active;
   bool busy = false;
   String query = '';
+  late final passwords = Passwords(widget.library);
+  static const background = MethodChannel(
+    'io.github.devnirob.sshmanager/sessions',
+  );
+
+  Future<void> updateService() async {
+    if (!Platform.isAndroid) return;
+    try {
+      await background.invokeMethod<void>(
+        'count',
+        sessions.where((c) => !c.ended).length,
+      );
+    } on PlatformException {
+      message(
+        'Android could not keep sessions active in the background. Keep the app open.',
+      );
+    }
+  }
+
+  void ended(Connection c) {
+    if (!mounted || !sessions.contains(c) || c.ended) return;
+    setState(() => c.ended = true);
+    updateService();
+  }
+
+  Future<void> forget(Server server) async {
+    try {
+      await passwords.forget(server);
+      message('Saved password removed for ${server.address}.');
+    } catch (_) {
+      message(
+        'Could not remove the saved password. Check device storage and retry.',
+      );
+    }
+  }
+
   @override
   void dispose() {
     for (final c in sessions) {
@@ -121,6 +160,23 @@ class _WorkspaceState extends State<Workspace> {
 
   Future<void> save(List<Server> next) async {
     try {
+      final remaining = next.map(Passwords.id).toSet();
+      final removed = servers
+          .where((s) => !remaining.contains(Passwords.id(s)))
+          .toList();
+      for (final server in removed) {
+        if (widget.library.prefs.containsKey(server.pinKey)) {
+          try {
+            await passwords.forget(server);
+          } catch (_) {
+            message(
+              'Could not clear saved credentials. Profile change cancelled.',
+            );
+            return;
+          }
+        }
+      }
+      if (!mounted) return;
       await widget.library.save(next);
       if (mounted) setState(() => servers = next);
     } catch (e) {
@@ -130,17 +186,26 @@ class _WorkspaceState extends State<Workspace> {
 
   Future<void> connect(Server s, bool files) async {
     if (busy) return;
-    final credentials = await showDialog<(String, String?)>(
-      context: context,
-      builder: (_) => Login(s),
-    );
-    if (credentials == null || !mounted) return;
     setState(() => busy = true);
     try {
+      String? saved;
+      bool available = true;
+      try {
+        saved = await passwords.read(s);
+      } catch (_) {
+        available = false;
+      }
+      if (!mounted) return;
+      final credentials = await showDialog<LoginResult>(
+        context: context,
+        builder: (_) => Login(s, saved: saved, available: available),
+      );
+      if (credentials == null || !mounted) return;
+      bool usedPassword = false;
       final client = await widget.library.connect(
         s,
-        credentials.$1,
-        credentials.$2,
+        credentials.secret,
+        credentials.pem,
         (key) async =>
             mounted &&
             await confirm(
@@ -148,15 +213,33 @@ class _WorkspaceState extends State<Workspace> {
               'Verify this fingerprint with the server administrator before connecting.\n\n$key',
               'Trust & connect',
             ),
+        passwordSent: () => usedPassword = true,
       );
       if (!mounted) {
         client.close();
         return;
       }
+      final connection = Connection(s, client, files);
       setState(() {
-        active = Connection(s, client, files);
-        sessions.add(active!);
+        active = connection;
+        sessions.add(connection);
       });
+      updateService();
+      client.done.then(
+        (_) => ended(connection),
+        onError: (Object _) => ended(connection),
+      );
+      if (available &&
+          usedPassword &&
+          servers.any((item) => Passwords.id(item) == Passwords.id(s))) {
+        try {
+          await passwords.afterLogin(s, credentials, saved);
+        } catch (_) {
+          message(
+            'Connected, but secure storage could not update the password.',
+          );
+        }
+      }
     } catch (e) {
       message(e);
     } finally {
@@ -178,6 +261,7 @@ class _WorkspaceState extends State<Workspace> {
       sessions.remove(c);
       if (active == c) active = sessions.lastOrNull;
     });
+    updateService();
   }
 
   Widget library() {
@@ -234,14 +318,23 @@ class _WorkspaceState extends State<Workspace> {
                                 if (s.tags.isNotEmpty) s.tags,
                               ].join('\n'),
                             ),
-                            onTap: () => edit(s),
+                            onTap: busy ? null : () => edit(s),
                             trailing: PopupMenuButton<String>(
+                              enabled: !busy,
                               onSelected: (a) async {
                                 if (a == 'Edit') await edit(s);
                                 if (a == 'Copy address') {
                                   await Clipboard.setData(
                                     ClipboardData(text: 'ssh://${s.address}'),
                                   );
+                                }
+                                if (a == 'Forget password' &&
+                                    await confirm(
+                                      'Forget password?',
+                                      'Remove the saved password for ${s.address} from this device, including duplicate profiles?',
+                                      'Forget',
+                                    )) {
+                                  await forget(s);
                                 }
                                 if (a == 'Delete' &&
                                     await confirm(
@@ -253,7 +346,12 @@ class _WorkspaceState extends State<Workspace> {
                                 }
                               },
                               itemBuilder: (_) =>
-                                  ['Edit', 'Copy address', 'Delete']
+                                  [
+                                        'Edit',
+                                        'Copy address',
+                                        'Forget password',
+                                        'Delete',
+                                      ]
                                       .map(
                                         (a) => PopupMenuItem(
                                           value: a,
@@ -301,47 +399,125 @@ class _WorkspaceState extends State<Workspace> {
   @override
   Widget build(BuildContext context) {
     final wide = MediaQuery.sizeOf(context).width >= 850;
+    final terminalMode = Platform.isAndroid && active?.files == false;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text(
-          'SSH Manager',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-        actions: [
-          if (active != null)
-            IconButton(
-              tooltip: 'New connection to this server',
-              onPressed: busy
-                  ? null
-                  : () => connect(active!.server, active!.files),
-              icon: const Icon(Icons.tab),
+      backgroundColor: terminalMode ? Colors.black : null,
+      appBar: terminalMode
+          ? null
+          : AppBar(
+              title: const Text(
+                'SSH Manager',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              actions: [
+                if (active != null)
+                  IconButton(
+                    tooltip: 'New connection to this server',
+                    onPressed: busy
+                        ? null
+                        : () => connect(active!.server, active!.files),
+                    icon: const Icon(Icons.tab),
+                  ),
+                IconButton(
+                  tooltip: 'Switch theme',
+                  onPressed: widget.toggleTheme,
+                  icon: Icon(
+                    Theme.of(context).brightness == Brightness.dark
+                        ? Icons.light_mode_outlined
+                        : Icons.dark_mode_outlined,
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'About',
+                  onPressed: () => showAboutDialog(
+                    context: context,
+                    applicationName: 'SSH Manager',
+                    applicationVersion: '2.4.0',
+                  ),
+                  icon: const Icon(Icons.info_outline),
+                ),
+              ],
             ),
-          IconButton(
-            tooltip: 'Switch theme',
-            onPressed: widget.toggleTheme,
-            icon: Icon(
-              Theme.of(context).brightness == Brightness.dark
-                  ? Icons.light_mode_outlined
-                  : Icons.dark_mode_outlined,
-            ),
-          ),
-          IconButton(
-            tooltip: 'About',
-            onPressed: () => showAboutDialog(
-              context: context,
-              applicationName: 'SSH Manager',
-              applicationVersion: '2.3.0',
-            ),
-            icon: const Icon(Icons.info_outline),
-          ),
-        ],
-      ),
       body: SafeArea(
         child: Column(
           children: [
             if (busy) const LinearProgressIndicator(),
-            if (sessions.isNotEmpty)
+            if (terminalMode)
+              Material(
+                color: Colors.black,
+                child: SizedBox(
+                  height: 36,
+                  child: Row(
+                    children: [
+                      IconButton(
+                        tooltip: 'Servers',
+                        padding: EdgeInsets.zero,
+                        color: Colors.white,
+                        icon: const Icon(Icons.menu, size: 20),
+                        onPressed: () => setState(() => active = null),
+                      ),
+                      Expanded(
+                        child: PopupMenuButton<Connection>(
+                          tooltip: 'Switch sessions',
+                          onSelected: (c) => setState(() => active = c),
+                          itemBuilder: (_) => [
+                            for (final c in sessions)
+                              PopupMenuItem(
+                                value: c,
+                                child: Text(
+                                  '${c.files ? "SFTP" : "SSH"} · ${c.server.name}${c.ended ? " (ended)" : ""}',
+                                ),
+                              ),
+                          ],
+                          child: Row(
+                            children: [
+                              Text(
+                                '[${sessions.indexOf(active!) + 1}] ',
+                                style: const TextStyle(
+                                  color: Color(0xff6ce5b1),
+                                  fontFamily: 'monospace',
+                                ),
+                              ),
+                              Flexible(
+                                child: Text(
+                                  '${active!.server.name}${active!.ended ? " · ended" : ""}',
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontFamily: 'monospace',
+                                  ),
+                                ),
+                              ),
+                              const Icon(
+                                Icons.arrow_drop_down,
+                                color: Colors.white70,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'New SSH session',
+                        padding: EdgeInsets.zero,
+                        color: Colors.white,
+                        icon: const Icon(Icons.add, size: 21),
+                        onPressed: busy
+                            ? null
+                            : () => connect(active!.server, false),
+                      ),
+                      IconButton(
+                        tooltip: 'Close session',
+                        padding: EdgeInsets.zero,
+                        color: Colors.white,
+                        icon: const Icon(Icons.close, size: 20),
+                        onPressed: () => close(active!),
+                      ),
+                    ],
+                  ),
+                ),
+              )
+            else if (sessions.isNotEmpty)
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 child: Row(
@@ -360,7 +536,9 @@ class _WorkspaceState extends State<Workspace> {
                             c.files ? Icons.folder : Icons.terminal,
                             size: 18,
                           ),
-                          label: Text(c.server.name),
+                          label: Text(
+                            '${c.server.name}${c.ended ? " (ended)" : ""}',
+                          ),
                           selected: active == c,
                           onPressed: () => setState(() => active = c),
                           onDeleted: () => close(c),
@@ -372,12 +550,13 @@ class _WorkspaceState extends State<Workspace> {
             Expanded(
               child: Row(
                 children: [
-                  if (wide) SizedBox(width: 310, child: library()),
+                  if (wide && !terminalMode)
+                    SizedBox(width: 310, child: library()),
                   Expanded(
                     child: IndexedStack(
                       index: active == null ? 0 : sessions.indexOf(active!) + 1,
                       children: [
-                        if (!wide)
+                        if (!wide || terminalMode)
                           library()
                         else
                           const Center(
@@ -483,7 +662,7 @@ class _EditorState extends State<Editor> {
                 label: const Text('Paste user@host:port'),
                 onPressed: () async {
                   final data = await Clipboard.getData(Clipboard.kTextPlain);
-                  if (!mounted) return;
+                  if (!context.mounted) return;
                   final address = parseAddress(data?.text ?? '');
                   if (address == null) {
                     ScaffoldMessenger.of(context).showSnackBar(
@@ -545,13 +724,16 @@ class _EditorState extends State<Editor> {
 
 class Login extends StatefulWidget {
   final Server server;
-  const Login(this.server, {super.key});
+  final String? saved;
+  final bool available;
+  const Login(this.server, {this.saved, this.available = true, super.key});
   @override
   State<Login> createState() => _LoginState();
 }
 
 class _LoginState extends State<Login> {
-  final secret = TextEditingController();
+  late final secret = TextEditingController(text: widget.saved);
+  late bool remember = widget.saved != null;
   String? key, filename, error;
   @override
   void dispose() {
@@ -569,6 +751,7 @@ class _LoginState extends State<Login> {
       final text = utf8.decode(await file.readAsBytes());
       if (mounted) {
         setState(() {
+          secret.clear();
           key = text;
           filename = file.name;
           error = null;
@@ -579,7 +762,11 @@ class _LoginState extends State<Login> {
     }
   }
 
-  void submit() => Navigator.pop(context, (secret.text, key));
+  void submit() => Navigator.pop(context, (
+    secret: secret.text,
+    pem: key,
+    remember: key == null && remember,
+  ));
   @override
   Widget build(BuildContext context) => AlertDialog(
     title: Text(widget.server.address),
@@ -590,7 +777,9 @@ class _LoginState extends State<Login> {
           TextField(
             controller: secret,
             obscureText: true,
-            autofocus: true,
+            autocorrect: false,
+            enableSuggestions: false,
+            autofocus: widget.saved == null,
             onSubmitted: (_) => submit(),
             decoration: InputDecoration(
               labelText: key == null ? 'Password' : 'Key passphrase (optional)',
@@ -607,7 +796,27 @@ class _LoginState extends State<Login> {
             icon: Icon(key == null ? Icons.key : Icons.close),
             label: Text(filename ?? 'Use a private key'),
           ),
-          Text(error ?? 'Credentials are used for this session only.'),
+          if (key == null && widget.available)
+            CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              title: const Text('Save password'),
+              subtitle: Text(
+                widget.saved != null && !remember
+                    ? 'Forget after successful login'
+                    : 'On this device for SSH and SFTP',
+              ),
+              value: remember,
+              onChanged: (v) => setState(() => remember = v!),
+            ),
+          if (error != null)
+            Text(error!)
+          else if (key != null)
+            const Text('Key passphrases are never saved.')
+          else if (!widget.available)
+            const Text(
+              'Secure storage unavailable. Enter a password for this session only.',
+            ),
         ],
       ),
     ),

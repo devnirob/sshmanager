@@ -1,7 +1,8 @@
+import 'dart:io';
 import 'reader.dart';
 import 'dart:convert';
 import 'package:dartssh2/dartssh2.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:xterm/xterm.dart';
 
@@ -15,6 +16,7 @@ class Shell extends StatefulWidget {
 class _ShellState extends State<Shell> {
   final terminal = Terminal(maxLines: 10000);
   final controller = TerminalController();
+  final view = GlobalKey<TerminalViewState>();
   SSHSession? shell;
   double size = 14;
   bool control = false, alt = false;
@@ -25,8 +27,9 @@ class _ShellState extends State<Shell> {
   }
 
   Future<void> start() async {
+    final client = widget.client;
     try {
-      final channel = await widget.client.shell(
+      final channel = await client.shell(
         pty: SSHPtyConfig(
           width: terminal.viewWidth,
           height: terminal.viewHeight,
@@ -63,6 +66,7 @@ class _ShellState extends State<Shell> {
     } catch (e) {
       terminal.write('\r\n$e\r\n');
     } finally {
+      client.close();
       terminal.onOutput = null;
       terminal.onResize = null;
     }
@@ -83,13 +87,86 @@ class _ShellState extends State<Shell> {
     );
   }
 
+  Future<void> paste() async {
+    final data = await Clipboard.getData('text/plain');
+    if (!mounted || data?.text == null) return;
+    final text = data!.text!;
+    if (text.contains(RegExp(r'[\x00-\x1f\x7f]'))) {
+      if (await showDialog<bool>(
+            context: context,
+            builder: (c) => AlertDialog(
+              title: const Text('Paste control characters or multiple lines?'),
+              content: SingleChildScrollView(child: Text(text)),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(c, false),
+                  child: const Text('Cancel'),
+                ),
+                TextButton(
+                  onPressed: () => Navigator.pop(c, true),
+                  child: const Text('Paste'),
+                ),
+              ],
+            ),
+          ) !=
+          true) {
+        return;
+      }
+    }
+    if (mounted) {
+      setState(() => control = alt = false);
+      terminal.paste(text);
+    }
+  }
+
+  void zoom(int delta) =>
+      setState(() => size = (size + delta).clamp(8, 32).toDouble());
+
+  void sendKey(String label) {
+    switch (label) {
+      case 'CTRL':
+        setState(() => control = !control);
+        return;
+      case 'ALT':
+        setState(() => alt = !alt);
+        return;
+      case 'COPY':
+        read();
+        return;
+      case 'PASTE':
+        paste();
+        return;
+      case 'A+':
+        zoom(1);
+        return;
+      case 'A−':
+        zoom(-1);
+        return;
+      case 'KEYS':
+        view.currentState?.requestKeyboard();
+        return;
+    }
+    final key = specialKeys[label];
+    if (key != null) {
+      final ctrl = control, meta = alt;
+      setState(() => control = alt = false);
+      terminal.keyInput(key, ctrl: ctrl, alt: meta);
+    } else {
+      terminal.textInput(label);
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Column(
     children: [
       Expanded(
         child: TerminalView(
           terminal,
+          key: view,
           controller: controller,
+          theme: Platform.isAndroid
+              ? TerminalThemes.whiteOnBlack
+              : TerminalThemes.defaultTheme,
           autofocus: true,
           textStyle: TerminalStyle(
             fontSize: size,
@@ -102,100 +179,235 @@ class _ShellState extends State<Shell> {
           ),
         ),
       ),
-      SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          children: [
-            IconButton(
-              tooltip: 'Read & copy',
-              icon: const Icon(Icons.copy),
-              onPressed: read,
-            ),
-            IconButton(
-              tooltip: 'Paste',
-              icon: const Icon(Icons.paste),
-              onPressed: () async {
-                final data = await Clipboard.getData('text/plain');
-                if (!context.mounted || data?.text == null) return;
-                final text = data!.text!;
-                if (text.contains(RegExp(r'[\x00-\x1f\x7f]'))) {
-                  if (await showDialog<bool>(
-                        context: context,
-                        builder: (c) => AlertDialog(
-                          title: const Text(
-                            'Paste control characters or multiple lines?',
-                          ),
-                          content: SingleChildScrollView(child: Text(text)),
-                          actions: [
-                            TextButton(
-                              onPressed: () => Navigator.pop(c, false),
-                              child: const Text('Cancel'),
-                            ),
-                            TextButton(
-                              onPressed: () => Navigator.pop(c, true),
-                              child: const Text('Paste'),
-                            ),
-                          ],
-                        ),
-                      ) !=
-                      true) {
-                    return;
-                  }
-                }
-                if (mounted) {
-                  setState(() => control = alt = false);
-                  terminal.paste(text);
-                }
-              },
-            ),
-            TextButton(
-              onPressed: () => setState(() => control = !control),
-              child: Text(control ? 'Ctrl ✓' : 'Ctrl'),
-            ),
-            TextButton(
-              onPressed: () => setState(() => alt = !alt),
-              child: Text(alt ? 'Alt ✓' : 'Alt'),
-            ),
-            for (final pair in {
-              'Esc': TerminalKey.escape,
-              'Tab': TerminalKey.tab,
-              '↑': TerminalKey.arrowUp,
-              '↓': TerminalKey.arrowDown,
-              '←': TerminalKey.arrowLeft,
-              '→': TerminalKey.arrowRight,
-              'Home': TerminalKey.home,
-              'End': TerminalKey.end,
-              'PgUp': TerminalKey.pageUp,
-              'PgDn': TerminalKey.pageDown,
-              for (final key in [
-                TerminalKey.f1,
-                TerminalKey.f2,
-                TerminalKey.f3,
-                TerminalKey.f4,
-                TerminalKey.f5,
-                TerminalKey.f6,
-                TerminalKey.f7,
-                TerminalKey.f8,
-                TerminalKey.f9,
-                TerminalKey.f10,
-                TerminalKey.f11,
-                TerminalKey.f12,
-              ])
-                key.name.toUpperCase(): key,
-            }.entries)
-              TextButton(
-                onPressed: () => terminal.keyInput(pair.value),
-                child: Text(pair.key),
-              ),
-            for (final d in [-1, 1])
+      if (Platform.isAndroid)
+        ExtraKeys(control: control, alt: alt, send: sendKey)
+      else
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
               IconButton(
-                onPressed: () =>
-                    setState(() => size = (size + d).clamp(8, 32).toDouble()),
-                icon: Icon(d < 0 ? Icons.remove : Icons.add),
+                tooltip: 'Read & copy',
+                icon: const Icon(Icons.copy),
+                onPressed: read,
               ),
-          ],
+              IconButton(
+                tooltip: 'Paste',
+                icon: const Icon(Icons.paste),
+                onPressed: paste,
+              ),
+              for (final label in [
+                'CTRL',
+                'ALT',
+                ...specialKeys.keys,
+                'A−',
+                'A+',
+              ])
+                TextButton(
+                  onPressed: () => sendKey(label),
+                  child: Text(
+                    (label == 'CTRL' && control || label == 'ALT' && alt)
+                        ? '$label ✓'
+                        : label,
+                  ),
+                ),
+            ],
+          ),
         ),
-      ),
     ],
   );
+}
+
+const specialKeys = {
+  'ESC': TerminalKey.escape,
+  'TAB': TerminalKey.tab,
+  '↑': TerminalKey.arrowUp,
+  '↓': TerminalKey.arrowDown,
+  '←': TerminalKey.arrowLeft,
+  '→': TerminalKey.arrowRight,
+  'HOME': TerminalKey.home,
+  'END': TerminalKey.end,
+  'PGUP': TerminalKey.pageUp,
+  'PGDN': TerminalKey.pageDown,
+  'F1': TerminalKey.f1,
+  'F2': TerminalKey.f2,
+  'F3': TerminalKey.f3,
+  'F4': TerminalKey.f4,
+  'F5': TerminalKey.f5,
+  'F6': TerminalKey.f6,
+  'F7': TerminalKey.f7,
+  'F8': TerminalKey.f8,
+  'F9': TerminalKey.f9,
+  'F10': TerminalKey.f10,
+  'F11': TerminalKey.f11,
+  'F12': TerminalKey.f12,
+};
+
+class ExtraKeys extends StatefulWidget {
+  final bool control, alt;
+  final ValueChanged<String> send;
+  const ExtraKeys({
+    required this.control,
+    required this.alt,
+    required this.send,
+    super.key,
+  });
+  @override
+  State<ExtraKeys> createState() => _ExtraKeysState();
+}
+
+class _ExtraKeysState extends State<ExtraKeys> {
+  static const pages = [
+    [
+      'ESC',
+      '/',
+      '−',
+      'HOME',
+      '↑',
+      'END',
+      'PGUP',
+      'TAB',
+      'CTRL',
+      'ALT',
+      '←',
+      '↓',
+      '→',
+      'PGDN',
+    ],
+    [
+      'COPY',
+      'PASTE',
+      'KEYS',
+      'A−',
+      'A+',
+      '~',
+      '|',
+      '_',
+      ':',
+      ';',
+      '&',
+      '=',
+      '[',
+      ']',
+    ],
+    [
+      'F1',
+      'F2',
+      'F3',
+      'F4',
+      'F5',
+      'F6',
+      'F7',
+      'F8',
+      'F9',
+      'F10',
+      'F11',
+      'F12',
+      '{',
+      '}',
+    ],
+  ];
+  int page = 0;
+  final pager = PageController();
+  @override
+  void dispose() {
+    pager.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const accent = Color(0xff6ce5b1);
+    final compact = MediaQuery.sizeOf(context).height < 440;
+    return Material(
+      color: const Color(0xff101214),
+      child: Column(
+        children: [
+          SizedBox(
+            height: compact ? 62 : 80,
+            child: PageView(
+              controller: pager,
+              onPageChanged: (value) => setState(() => page = value),
+              children: [
+                for (final keys in pages)
+                  Column(
+                    children: [
+                      for (final start in [0, 7])
+                        Expanded(
+                          child: Row(
+                            children: [
+                              for (final label in keys.skip(start).take(7))
+                                Expanded(
+                                  child: Builder(
+                                    builder: (context) {
+                                      final selected =
+                                          label == 'CTRL' && widget.control ||
+                                          label == 'ALT' && widget.alt;
+                                      return Semantics(
+                                        button: true,
+                                        selected: selected,
+                                        child: Ink(
+                                          color: selected
+                                              ? accent
+                                              : Colors.transparent,
+                                          child: InkWell(
+                                            canRequestFocus: false,
+                                            onTap: () => widget.send(
+                                              label == '−' ? '-' : label,
+                                            ),
+                                            child: Center(
+                                              child: Padding(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      horizontal: 3,
+                                                    ),
+                                                child: FittedBox(
+                                                  fit: BoxFit.scaleDown,
+                                                  child: Text(
+                                                    label,
+                                                    style: TextStyle(
+                                                      color: selected
+                                                          ? Colors.black
+                                                          : Colors.white,
+                                                      fontSize:
+                                                          label.length == 1
+                                                          ? 19
+                                                          : 13,
+                                                      fontFamily: 'monospace',
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+          Row(
+            children: [
+              for (int i = 0; i < pages.length; i++)
+                Expanded(
+                  child: Container(
+                    height: 2,
+                    color: page == i ? accent : Colors.white12,
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }

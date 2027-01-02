@@ -1,7 +1,7 @@
 name: sshmanager
 description: SSH Manager for Android and Windows
 publish_to: none
-version: 2.3.0+230
+version: 2.4.0+240
 environment:
   sdk: ^3.11.0
 dependencies:
@@ -12,6 +12,9 @@ dependencies:
   file_picker: 13.6.3
   shared_preferences: 2.5.6
   ffi: ^2.1.4
+  flutter_secure_storage: ^11.2.0
+  crypto: ^3.0.8
+  material_ui: ^1.14.0
 dev_dependencies:
   flutter_test:
     sdk: flutter
