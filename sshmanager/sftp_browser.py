@@ -267,6 +267,10 @@ class SFTPBrowserWidget(Gtk.Box):
             self._status("Connect SFTP first.")
             return
 
+        if self.profile and self.profile.production:
+            from .session_tabs import confirm_production
+            if not confirm_production(self, f"Upload {len(paths)} item(s) to {self.profile.target} in {self.remote_dir}?"):
+                return
         self._begin_transfer("Uploading")
 
         def upload_all() -> TransferSummary:
@@ -519,11 +523,66 @@ class SFTPBrowserWidget(Gtk.Box):
         self._menu_item(menu, "Refresh", self.refresh_local)
         return menu
 
+    def _edit_remote(self, entry):
+        service = self.service
+        if service is None:
+            return
+
+        def show(original):
+            if self.service is not service or not self.get_mapped():
+                return
+            dialog = Gtk.Dialog(title=f"{self.profile.target} · {entry.path}",
+                                transient_for=self.get_toplevel(), modal=True)
+            dialog.set_default_size(780, 530)
+            dialog.add_button("Cancel", Gtk.ResponseType.CANCEL)
+            dialog.add_button("Replace file", Gtk.ResponseType.OK)
+            area = dialog.get_content_area()
+            area.add(Gtk.Label(label="Replacing creates a new file. Hard links and extended attributes may change."))
+            scroll = Gtk.ScrolledWindow()
+            view = Gtk.TextView(monospace=True)
+            buffer = view.get_buffer()
+            buffer.set_text(original)
+            scroll.add(view)
+            area.pack_start(scroll, True, True, 0)
+            dialog.show_all()
+            try:
+                if dialog.run() != Gtk.ResponseType.OK:
+                    return
+                updated = buffer.get_text(*buffer.get_bounds(), True)
+                if original == updated:
+                    return
+                if self.profile.production:
+                    from .session_tabs import confirm_production
+                    if not confirm_production(dialog, f"Replace {entry.path} on {self.profile.target}?"):
+                        return
+            finally:
+                dialog.destroy()
+
+            def failed(error):
+                recovery = Gtk.Dialog(title="Save failed · copy your edits", transient_for=self.get_toplevel(), modal=True)
+                recovery.add_button("Close", Gtk.ResponseType.CLOSE)
+                recovery.set_default_size(720, 420)
+                recovery.get_content_area().add(Gtk.Label(label=str(error), wrap=True))
+                pane = Gtk.ScrolledWindow()
+                pane.add(Gtk.TextView(buffer=buffer, editable=False, monospace=True))
+                recovery.get_content_area().pack_start(pane, True, True, 0)
+                recovery.show_all()
+                recovery.run()
+                recovery.destroy()
+                return True
+
+            self._run("Saving", lambda: service.replace_text(entry.path, original, updated),
+                      lambda _: self.refresh_remote(), failed)
+
+        self._run("Reading text", lambda: service.read_text(entry.path), show)
+
     def _remote_context_menu(self) -> Gtk.Menu:
         menu = Gtk.Menu()
         selected = self._selected_objects(self.remote_tree)
         one_directory = len(selected) == 1 and selected[0].is_dir
         self._menu_item(menu, "Open Folder", lambda: self._open_remote_directory(selected[0]), one_directory)
+        self._menu_item(menu, "View or edit UTF-8 text", lambda: self._edit_remote(selected[0]),
+                        len(selected) == 1 and not one_directory and self.service is not None)
         self._menu_item(menu, "Download to Local", self.download_selected, bool(selected) and self.service is not None)
         menu.append(Gtk.SeparatorMenuItem())
         self._menu_item(menu, "New Folder", self.create_remote_directory, self.service is not None)

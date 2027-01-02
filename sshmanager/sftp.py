@@ -358,6 +358,50 @@ class SFTPService:
         except Exception as error:
             raise SFTPError(self._friendly_error(error)) from error
 
+    def read_text(self, path: str) -> str:
+        sftp = self._require_connection()
+        if not stat.S_ISREG(sftp.lstat(path).st_mode):
+            raise SFTPError("Choose a regular file.")
+        with sftp.open(path, "rb") as source:
+            data = source.read(1048577)
+        if len(data) > 1048576 or b"\0" in data:
+            raise SFTPError("The editor supports UTF-8 text up to 1 MiB.")
+        try:
+            return data.decode("utf-8")
+        except UnicodeDecodeError as error:
+            raise SFTPError("File is not UTF-8 text.") from error
+
+    def replace_text(self, path: str, original: str, updated: str) -> None:
+        from uuid import uuid4
+
+        data = updated.encode("utf-8")
+        if len(data) > 1048576:
+            raise SFTPError("Edited text exceeds 1 MiB.")
+        sftp = self._require_connection()
+        attrs = sftp.lstat(path)
+        if not stat.S_ISREG(attrs.st_mode) or attrs.st_mode & 0o7000:
+            raise SFTPError("Cannot replace special files.")
+        temp = posixpath.join(posixpath.dirname(path), ".sshmanager-" + uuid4().hex)
+        created = False
+        try:
+            with sftp.open(temp, "wx") as dest:
+                created = True
+                dest.chmod(0o600)
+                dest.write(data)
+            if self.read_text(temp) != updated:
+                raise SFTPError("Verification failed. Original unchanged.")
+            new = sftp.lstat(temp)
+            if (new.st_uid, new.st_gid) != (attrs.st_uid, attrs.st_gid):
+                raise SFTPError("Cannot preserve ownership. Original unchanged.")
+            if self.read_text(path) != original or sftp.lstat(path).st_mode != attrs.st_mode:
+                raise SFTPError("Remote file changed. Reopen it before editing.")
+            sftp.chmod(temp, stat.S_IMODE(attrs.st_mode))
+            sftp.posix_rename(temp, path)
+            created = False
+        finally:
+            if created:
+                sftp.remove(temp)
+
     def mkdir(self, parent: str, name: str) -> None:
         if not name or "/" in name or name in {".", ".."}:
             raise SFTPError("Enter a folder name without slashes.")

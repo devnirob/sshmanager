@@ -63,12 +63,13 @@ class SSHConsoleWidget(Gtk.Box):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=0)
         self.profile: ConnectionProfile | None = None
         self.password = ""
+        self.forwarding = None
         self.child_pid: int | None = None
         self.theme_name = "vscode-dark"
         self._build_ui()
 
     def _build_ui(self) -> None:
-        toolbar = Gtk.Box(spacing=6)
+        toolbar = self.toolbar = Gtk.Box(spacing=6)
         toolbar.get_style_context().add_class("tool-strip")
         self.pack_start(toolbar, False, False, 0)
 
@@ -79,7 +80,7 @@ class SSHConsoleWidget(Gtk.Box):
 
         self.disconnect_button = Gtk.Button(label="Disconnect")
         self.disconnect_button.set_sensitive(False)
-        self.disconnect_button.connect("clicked", lambda *_: self.disconnect_ssh())
+        self.disconnect_button.connect("clicked", lambda *_: self.request_disconnect())
         toolbar.pack_start(self.disconnect_button, False, False, 0)
 
         copy_button = Gtk.Button(label="Copy")
@@ -124,6 +125,8 @@ class SSHConsoleWidget(Gtk.Box):
         self.find_bar = Gtk.Box(spacing=6)
         self.find_bar.set_no_show_all(True)
         self.pack_start(self.find_bar, False, False, 0)
+        self.regex_mode = Gtk.CheckButton(label="Regex")
+        self.find_bar.pack_start(self.regex_mode, False, False, 0)
         self.query = Gtk.SearchEntry()
         self.query.set_placeholder_text("Find text in this tab")
         self.query.connect("activate", lambda _: self._find(False))
@@ -193,13 +196,18 @@ class SSHConsoleWidget(Gtk.Box):
         text = self.query.get_text()
         if not text:
             return False
-        if text != self.last_query:
+        mode = self.regex_mode.get_active()
+        if (text, mode) != self.last_query:
             # VTE uses PCRE2. Quote all metacharacters for a literal search.
-            pattern = GLib.regex_escape_string(text, -1)
+            pattern = text if mode else GLib.regex_escape_string(text, -1)
             flags = Vte.REGEX_FLAGS_DEFAULT | 0x400 | 0x8  # MULTILINE, CASELESS
-            regex = Vte.Regex.new_for_search(pattern, -1, flags)
+            try:
+                regex = Vte.Regex.new_for_search(pattern, -1, flags)
+            except GLib.Error as error:
+                self._status(f"Invalid pattern: {error.message}")
+                return False
             self.terminal.search_set_regex(regex, 0)
-            self.last_query = text
+            self.last_query = (text, mode)
         found = self.terminal.search_find_previous() if backwards else self.terminal.search_find_next()
         self._status("Match found" if found else "No match in this terminal")
         return found
@@ -232,6 +240,8 @@ class SSHConsoleWidget(Gtk.Box):
         if not value:
             return
         preview = paste_preview(value)
+        if self.profile and self.profile.production:
+            preview = f"PRODUCTION · {self.profile.target}:{self.profile.port}\n\n{preview or value}"
         if preview is not None:
             dialog = Gtk.Dialog(title="Review terminal paste", transient_for=self.get_toplevel(),
                                 modal=True, destroy_with_parent=True)
@@ -309,6 +319,10 @@ class SSHConsoleWidget(Gtk.Box):
             self.password,
             PASSWORD_CHILD_FD if password_fd is not None else None,
         )
+        if self.forwarding:
+            index = command.index("ClearAllForwardings=yes")
+            del command[index - 1:index + 1]
+            command[-1:-1] = self.forwarding
         self.terminal.reset(True, True)
         self._write_banner(f"Connecting to {self.profile.target}:{self.profile.port} ...")
         self.connect_button.set_sensitive(False)
@@ -340,6 +354,11 @@ class SSHConsoleWidget(Gtk.Box):
         self.terminal.grab_focus()
         self._status(f"Connected terminal for {self.profile.name}.")
 
+    def request_disconnect(self):
+        from .session_tabs import confirm_production
+        if not self.profile or not self.profile.production or confirm_production(self, "Disconnect SSH?"):
+            self.disconnect_ssh()
+
     def disconnect_ssh(self) -> None:
         if self.child_pid is not None:
             try:
@@ -354,10 +373,14 @@ class SSHConsoleWidget(Gtk.Box):
         self._status("SSH session disconnected.")
 
     def open_native_terminal(self) -> None:
+        if self.forwarding:
+            self._status("Use Tunnel to select another port.")
+            return
         if self.profile is None or self.profile.validate():
             self._status("Save valid server details first.")
             return
         window = Gtk.Window(title=f"{self.profile.name} — SSH Manager")
+        window.production = self.profile.production
         window.set_default_size(960, 620)
         parent = self.get_toplevel()
         if isinstance(parent, Gtk.Window):
@@ -370,6 +393,9 @@ class SSHConsoleWidget(Gtk.Box):
         window.add(console)
 
         def close_window(*_args) -> bool:
+            from .session_tabs import confirm_production
+            if window.production and not confirm_production(window, "Close terminal?"):
+                return True
             console.shutdown()
             return False
 

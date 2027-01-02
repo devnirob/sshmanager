@@ -1,6 +1,6 @@
 [project]
 name = "sshmanager"
-version = "2.2.0"
+version = "2.2.1"
 description = "Linux SSH client with tabbed terminals, saved servers and dual-pane SFTP"
 readme = "README.md"
 license = {file = "LICENSE"}

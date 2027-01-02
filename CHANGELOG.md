@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.2.1 — 2027-01-02
+
+- Linux adds server import previews, filtered group connections, a separate grid for up to nine SSH terminals, pinned tabs, regex search, reviewed group paste and screen comparison.
+- Linux adds local, remote and SOCKS5 SSH tunnels plus an SFTP editor for small UTF-8 files with conflict checks and read-back verification.
+- Windows and Android add filtered group login, paste previews for hidden characters, match counts and excerpt navigation.
+- All clients recognize prod and production tags for additional paste and close prompts. Linux also prompts before production uploads and editor replacements.
+
 ## 2.2.0 — 2027-01-02
 
 - Add Windows and Android clients with tabbed SSH sessions, SFTP and optional device-backed password storage.

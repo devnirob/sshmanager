@@ -54,3 +54,17 @@ def missing_dependencies() -> list[str]:
     except (ImportError, RuntimeError, TypeError, ValueError):
         missing.append("gir1.2-vte-2.91")
     return missing
+
+
+def forwarding_args(kind: str, listen: int, host: str, destination: int) -> list[str]:
+    """Build a single loopback-bound OpenSSH forward."""
+    import re
+
+    if kind not in ("L", "R", "D") or not 1 <= listen <= 65535:
+        raise ValueError("Invalid tunnel type or listening port.")
+    spec = f"127.0.0.1:{listen}"
+    if kind != "D":
+        if not re.fullmatch(r"[a-zA-Z0-9_][a-zA-Z0-9_.-]*", host) or not 1 <= destination <= 65535:
+            raise ValueError("Enter a destination hostname or IPv4 address and valid port.")
+        spec += f":{host}:{destination}"
+    return ["-F", "/dev/null", "-o", "ExitOnForwardFailure=yes", "-N", f"-{kind}", spec]

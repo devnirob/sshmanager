@@ -1,6 +1,6 @@
 # SSH Manager feature comparison and roadmap
 
-Reviewed January 2027 against upstream documentation. Features below are selected examples from upstream, with no performance ranking. SSH Manager 2.3 focuses on copying terminal output, finding files and moving between a phone and a desktop. Data stays local to each device.
+Reviewed January 2027 against upstream documentation. Features below are selected examples from upstream, with no performance ranking. SSH Manager 2.2.1 adds group workflows and production prompts. Data stays local to each device.
 
 ## MobaRust in detail
 
@@ -8,12 +8,12 @@ The [source snapshot](https://github.com/OthmaneBlial/MobaRust/tree/db32e98) use
 
 | Workflow | Upstream evidence | SSH Manager and the next useful step |
 | --- | --- | --- |
-| Watch multiple machines | [Grid and file panel](https://github.com/OthmaneBlial/MobaRust/blob/db32e98/site/media/terminals.webp), workspace restore and opt-in broadcast | We have tabs and duplicate connections. Add two resizable panes with separate input focus before considering any broadcast. |
-| Move from another client | [Import preview](https://github.com/OthmaneBlial/MobaRust/blob/db32e98/site/media/import.webp) includes folders and per-row decisions | We accept individual SSH addresses. Preview OpenSSH aliases and conflicts before saving. Exclude secrets and never evaluate Match exec. |
-| Review terminal output | Prompt navigation, counted search and paste review | Our Linux snapshot can search retained output. Mobile and Windows can extract matching lines with context. Add match counts and keyboard navigation across excerpts. |
-| Edit and transfer | [Editor](https://github.com/OthmaneBlial/MobaRust/blob/db32e98/site/media/editor.webp), resume and [remote digest helper](https://github.com/OthmaneBlial/MobaRust/blob/db32e98/crates/mobarust-ssh/src/checksum.rs) with timeout and output limits | Linux handles directory transfers. Add an interruptible job queue, conflict checks, optional verification and read-only previews before write-back. |
+| Watch multiple machines | [Grid and file panel](https://github.com/OthmaneBlial/MobaRust/blob/db32e98/site/media/terminals.webp), workspace restore and opt-in broadcast | Linux has a separate nine-session grid, reviewed single-line group paste and comparison of visible screens. Workspace restoration and live typing broadcast remain open. |
+| Move from another client | [Import preview](https://github.com/OthmaneBlial/MobaRust/blob/db32e98/site/media/import.webp) includes folders and per-row decisions | Linux previews basic OpenSSH, MobaXterm, SecureCRT, PuTTY and CSV metadata. Complex inheritance and proxy settings are excluded. |
+| Review terminal output | Prompt navigation, counted search and paste review | Our Linux snapshot can search retained output. Mobile and Windows can extract matching lines with context. Portable clients count matches and navigate excerpts. Linux supports regex search. |
+| Edit and transfer | [Editor](https://github.com/OthmaneBlial/MobaRust/blob/db32e98/site/media/editor.webp), resume and [remote digest helper](https://github.com/OthmaneBlial/MobaRust/blob/db32e98/crates/mobarust-ssh/src/checksum.rs) with timeout and output limits | Linux handles directory transfers and verified text replacements. Resuming interrupted transfers remains open. |
 | Follow a shell's location | [Directory tracking](https://github.com/OthmaneBlial/MobaRust/blob/db32e98/crates/mobarust-ssh/src/terminal_folder.rs) includes a process-based fallback | Our SFTP tab starts in a saved directory. Offer explicit navigation to a validated shell-reported path without polling other processes. |
-| Manage access | Separate SSH, vault and persistence modules, gateways, tunnels and certificates | Linux supports agent and jump hosts. Android and Windows support device-backed password storage and a forget action. Agent and jump profiles remain Linux-only. |
+| Manage access | Separate SSH, vault and persistence modules, gateways, tunnels and certificates | Linux supports agent, jump hosts and local, remote and dynamic tunnels. Android and Windows support device-backed password storage and a forget action. Agent and jump profiles remain Linux-only. |
 
 The [roadmap](https://github.com/OthmaneBlial/MobaRust/blob/db32e98/ROADMAP.md) prioritizes signing and real hardware testing and lists desktop audio, a Windows Unix environment, X server and package managers. [Window separation](https://github.com/OthmaneBlial/MobaRust/issues/6), [pasting on KDE](https://github.com/OthmaneBlial/MobaRust/issues/8), [tiling font metrics](https://github.com/OthmaneBlial/MobaRust/issues/10) and [editing endpoints](https://github.com/OthmaneBlial/MobaRust/issues/21) suggest useful regression cases. These reports include closed issues. No upstream code or artwork is included here.
 

@@ -2,7 +2,7 @@
 
 SSH Manager brings terminal sessions and SFTP transfers into one workspace on Linux, Windows and Android. Save connection details locally, organize servers with tags and favorites, and open multiple sessions in separate tabs.
 
-[Download 2.2.0](https://github.com/devnirob/sshmanager/releases/tag/v2.2.0) · [Installation](#installation) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md)
+[Download 2.2.1](https://github.com/devnirob/sshmanager/releases/tag/v2.2.1) · [Installation](#installation) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md)
 
 ![SSH Manager on Linux with a server library and two terminal tabs](docs/terminal.png)
 
@@ -10,16 +10,16 @@ SSH Manager brings terminal sessions and SFTP transfers into one workspace on Li
 
 | Platform | Package | Requirements |
 | --- | --- | --- |
-| Debian / Ubuntu | [Download .deb](https://github.com/devnirob/sshmanager/releases/download/v2.2.0/ssh-manager_2.2.0_amd64.deb) | x86-64, glibc 2.39+ |
-| Fedora | [Download .rpm](https://github.com/devnirob/sshmanager/releases/download/v2.2.0/ssh-manager-2.2.0-1.x86_64.rpm) | x86-64, glibc 2.39+, preview |
-| Arch Linux | [Download .pkg.tar.zst](https://github.com/devnirob/sshmanager/releases/download/v2.2.0/ssh-manager-2.2.0-1-x86_64.pkg.tar.zst) | x86-64, glibc 2.39+, preview |
-| Other Linux desktops | [Download AppImage](https://github.com/devnirob/sshmanager/releases/download/v2.2.0/SSH-Manager-2.2.0-x86_64.AppImage) | x86-64, glibc 2.39+ |
-| Windows | [Download setup.exe](https://github.com/devnirob/sshmanager/releases/download/v2.2.0/SSH-Manager-2.2.0-Windows-x64-Setup.exe) · [ZIP](https://github.com/devnirob/sshmanager/releases/download/v2.2.0/SSH-Manager-2.2.0-Windows-x64.zip) | Windows x64, unsigned preview |
-| Android | [Download APK](https://github.com/devnirob/sshmanager/releases/download/v2.2.0/SSH-Manager-2.2.0-Android.apk) | Android 7+ on ARM64, ARMv7 or x86-64, preview |
+| Debian / Ubuntu | [Download .deb](https://github.com/devnirob/sshmanager/releases/download/v2.2.1/ssh-manager_2.2.1_amd64.deb) | x86-64, glibc 2.39+ |
+| Fedora | [Download .rpm](https://github.com/devnirob/sshmanager/releases/download/v2.2.1/ssh-manager-2.2.1-1.x86_64.rpm) | x86-64, glibc 2.39+, preview |
+| Arch Linux | [Download .pkg.tar.zst](https://github.com/devnirob/sshmanager/releases/download/v2.2.1/ssh-manager-2.2.1-1-x86_64.pkg.tar.zst) | x86-64, glibc 2.39+, preview |
+| Other Linux desktops | [Download AppImage](https://github.com/devnirob/sshmanager/releases/download/v2.2.1/SSH-Manager-2.2.1-x86_64.AppImage) | x86-64, glibc 2.39+ |
+| Windows | [Download setup.exe](https://github.com/devnirob/sshmanager/releases/download/v2.2.1/SSH-Manager-2.2.1-Windows-x64-Setup.exe) · [ZIP](https://github.com/devnirob/sshmanager/releases/download/v2.2.1/SSH-Manager-2.2.1-Windows-x64.zip) | Windows x64, unsigned preview |
+| Android | [Download APK](https://github.com/devnirob/sshmanager/releases/download/v2.2.1/SSH-Manager-2.2.1-Android.apk) | Android 7+ on ARM64, ARMv7 or x86-64, preview |
 
 For the Windows ZIP, extract the entire archive and run `sshmanager.exe`. Settings still use your Windows profile. The installer and ZIP are unsigned.
 
-Download the [SHA-256 checksums](https://github.com/devnirob/sshmanager/releases/download/v2.2.0/SHA256SUMS) beside your package. On Linux use `sha256sum --check --ignore-missing SHA256SUMS`. On Windows use PowerShell’s `Get-FileHash` and compare the result. Install only packages you trust.
+Download the [SHA-256 checksums](https://github.com/devnirob/sshmanager/releases/download/v2.2.1/SHA256SUMS) beside your package. On Linux use `sha256sum --check --ignore-missing SHA256SUMS`. On Windows use PowerShell’s `Get-FileHash` and compare the result. Install only packages you trust.
 
 <details>
 <summary>Linux installation commands</summary>
@@ -28,20 +28,20 @@ Choose one method from your downloads folder.
 
 ```sh
 # Debian or Ubuntu
-sudo apt install ./ssh-manager_2.2.0_amd64.deb
+sudo apt install ./ssh-manager_2.2.1_amd64.deb
 
 # Fedora
-sudo dnf install ./ssh-manager-2.2.0-1.x86_64.rpm
+sudo dnf install ./ssh-manager-2.2.1-1.x86_64.rpm
 
 # Arch
-sudo pacman -U ./ssh-manager-2.2.0-1-x86_64.pkg.tar.zst
+sudo pacman -U ./ssh-manager-2.2.1-1-x86_64.pkg.tar.zst
 
 # AppImage, without a system install
-chmod +x SSH-Manager-2.2.0-x86_64.AppImage
-./SSH-Manager-2.2.0-x86_64.AppImage
+chmod +x SSH-Manager-2.2.1-x86_64.AppImage
+./SSH-Manager-2.2.1-x86_64.AppImage
 ```
 
-If FUSE is unavailable, use `./SSH-Manager-2.2.0-x86_64.AppImage --appimage-extract-and-run`. For offline Debian installation, add `--no-install-recommends` to skip the optional GNOME Keyring package. Run `sshmanager --check` after installing a system package to check runtime dependencies.
+If FUSE is unavailable, use `./SSH-Manager-2.2.1-x86_64.AppImage --appimage-extract-and-run`. For offline Debian installation, add `--no-install-recommends` to skip the optional GNOME Keyring package. Run `sshmanager --check` after installing a system package to check runtime dependencies.
 
 </details>
 
@@ -52,6 +52,18 @@ If FUSE is unavailable, use `./SSH-Manager-2.2.0-x86_64.AppImage --appimage-extr
 3. Verify the host fingerprint with your server administrator before trusting a new host.
 
 On Windows and Android, **Save password** stores credentials on this device after a successful login. SSH and SFTP share the saved password for the same username, host and port. Use **Forget password** in the server menu to remove it. Private key passphrases remain in memory for the session. Linux uses the desktop keyring when available.
+
+## Working with several servers
+
+On Linux, choose **Import** to preview MobaXterm SSH bookmarks, PuTTY registry exports, SecureCRT SSH2 INI files, simple OpenSSH Host blocks or CSV with a header such as `name,host,user,port,tags`. Use explicit usernames. Imports skip duplicate endpoints and ignore credentials, gateways, includes and executable directives. Review addresses before connecting. MobaXterm folders become tags.
+
+Filter the library by tag. **Open group** on Linux lets you choose saved servers. **Grid** opens up to nine new sessions in another window. On Windows and Android, search for two or more servers and choose **Open SSH tabs**. Logins run one at a time. Cancelling or failing a login stops the sequence.
+
+Use `prod` or `production` as a separate tag. Reconnect after changing tags. The app's Paste action asks before inserting text into these sessions. These reminders do not cover direct typing or every OS input method.
+
+On Linux, **Group paste** sends one reviewed line to selected tabs without pressing Enter. Check the prompt in each tab first. **Compare screens** groups identical visible terminal screens, including prompts. The star on a tab pins it until you unpin or quit. **Tunnel** uses the selected saved profile and requests a loopback listener. Remote binding depends on server policy. Tunnel sessions ignore SSH config files. Close the tab to stop forwarding.
+
+Right-click an SFTP file on Linux to view or edit UTF-8 text up to 1 MiB. Saving requires a writable directory, matching ownership and server support for POSIX rename. Replacement can change hard links and extended attributes. The editor checks for concurrent changes before replacement but cannot lock out another writer.
 
 ## Platform features
 

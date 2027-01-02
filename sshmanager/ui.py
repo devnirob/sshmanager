@@ -98,6 +98,13 @@ class MainWindow(Gtk.ApplicationWindow):
         self.search_entry.connect("search-changed", lambda *_: self._refresh_profile_list(self.current_profile_id))
         sidebar.pack_start(self.search_entry, False, False, 4)
 
+        actions = Gtk.Box(spacing=4)
+        sidebar.pack_start(actions, False, False, 0)
+        for label, callback in (("Import", self._import_servers), ("Open group", self._open_group), ("Grid", self._open_grid)):
+            button = Gtk.Button(label=label)
+            button.connect("clicked", callback)
+            actions.pack_start(button, True, True, 0)
+
         add = Gtk.Button(label="Add from SSH address")
         add.connect("clicked", self._add_address)
         sidebar.pack_start(add, False, False, 0)
@@ -547,6 +554,123 @@ class MainWindow(Gtk.ApplicationWindow):
                 self.profile_list.select_row(row)
         self.profile_list.show_all()
 
+    def _choose_profiles(self, profiles, action):
+        if not profiles:
+            self._set_status("No eligible servers. Check for missing usernames or duplicate addresses.")
+            return []
+        dialog = Gtk.Dialog(title=action, transient_for=self, modal=True)
+        dialog.add_button("Cancel", Gtk.ResponseType.CANCEL)
+        dialog.add_button(action, Gtk.ResponseType.OK)
+        dialog.set_default_size(560, 400)
+        scroll = Gtk.ScrolledWindow()
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        box.set_border_width(12)
+        scroll.add(box)
+        dialog.get_content_area().pack_start(scroll, True, True, 0)
+        checks = []
+        for p in profiles:
+            label = f"{p.name}  ·  {p.target}:{p.port}  ·  {p.tags}"
+            check = Gtk.CheckButton(label=label)
+            check.set_active(not p.production)
+            box.pack_start(check, False, False, 0)
+            checks.append((p, check))
+        dialog.show_all()
+        try:
+            if dialog.run() == Gtk.ResponseType.OK:
+                return [p for p, check in checks if check.get_active()]
+            return []
+        finally:
+            dialog.destroy()
+
+    def _open_grid(self, _button):
+        matches = filter_profiles(self.profiles, self.search_entry.get_text())
+        selected = self._choose_profiles([p for p in matches if not p.validate()], "Open SSH grid")
+        if not selected:
+            return
+        if len(selected) > 9:
+            self._show_error("Grid limit", "Select up to nine servers.")
+            return
+        from .ssh_console import SSHConsoleWidget
+        from .session_tabs import confirm_production
+
+        window = Gtk.Window(title="SSH grid", transient_for=self, destroy_with_parent=True)
+        window.production = any(p.production for p in selected)
+        window.set_default_size(1280, 800)
+        grid = Gtk.Grid(column_homogeneous=True, row_homogeneous=True, column_spacing=6, row_spacing=6)
+        window.add(grid)
+        consoles = []
+        columns = 1 if len(selected) == 1 else 2 if len(selected) <= 4 else 3
+        for i, p in enumerate(selected):
+            console = SSHConsoleWidget()
+            console.toolbar.hide()
+            console.toolbar.set_no_show_all(True)
+            try:
+                password = self.password_store.load(p.id) if p.save_password else ""
+            except PasswordStoreError:
+                password = ""
+            console.set_profile(ConnectionProfile.from_dict(p.to_dict()), password)
+            console.set_theme(self.ssh_sessions.theme)
+            console.connect("status-changed", self._on_tool_status)
+            frame = Gtk.Frame(label=f"{p.name} · {p.target}:{p.port} · {p.tags}")
+            frame.add(console)
+            grid.attach(frame, i % columns, i // columns, 1, 1)
+            consoles.append(console)
+
+        def closing(*_args):
+            return any(p.production for p in selected) and not confirm_production(window, "Close SSH grid?")
+
+        window.connect("delete-event", closing)
+        window.connect("destroy", lambda *_: [c.shutdown() for c in consoles])
+        window.show_all()
+        for console in consoles:
+            console.connect_ssh()
+
+    def _open_group(self, _button):
+        matches = filter_profiles(self.profiles, self.search_entry.get_text())
+        selected = self._choose_profiles([p for p in matches if not p.validate()], "Open saved SSH tabs")
+        for p in selected:
+            try:
+                password = self.password_store.load(p.id) if p.save_password else ""
+            except PasswordStoreError:
+                password = ""
+            self.ssh_sessions._open_profile(p, password, True)
+        if selected:
+            self.notebook.set_current_page(1)
+
+    def _import_servers(self, _button):
+        import csv
+        from .imports import candidates
+
+        if self.startup_warning:
+            self._show_error("Cannot import", self.startup_warning)
+            return
+        chooser = Gtk.FileChooserDialog(title="Import OpenSSH, MobaXterm, PuTTY, SecureCRT or CSV",
+                                        transient_for=self, action=Gtk.FileChooserAction.OPEN)
+        chooser.add_button("Cancel", Gtk.ResponseType.CANCEL)
+        chooser.add_button("Preview", Gtk.ResponseType.OK)
+        try:
+            if chooser.run() != Gtk.ResponseType.OK:
+                return
+            path = Path(chooser.get_filename())
+        finally:
+            chooser.destroy()
+        try:
+            with path.open("rb") as source:
+                data = source.read(1048577)
+            if len(data) > 1048576:
+                raise ValueError("Choose a file of at most 1 MiB.")
+            incoming = list(candidates(data.decode("utf-16" if data.startswith((b"\xff\xfe", b"\xfe\xff")) else "utf-8-sig"), self.profiles))
+            if len(incoming) > 500:
+                raise ValueError("Import at most 500 servers at once.")
+            selected = self._choose_profiles(incoming, "Import selected servers")
+            if selected:
+                self.profile_store.save(self.profiles + selected)
+                self.profiles.extend(selected)
+                self._refresh_profile_list(self.current_profile_id)
+                self._set_status(f"Imported {len(selected)} servers without passwords.")
+        except (OSError, ValueError, csv.Error, ProfileStoreError) as error:
+            self._show_error("Import failed", str(error))
+
     def _quick_terminal(self, _button) -> None:
         if self._save_form():
             self.notebook.set_current_page(1)
@@ -599,6 +723,13 @@ class MainWindow(Gtk.ApplicationWindow):
         self.status.set_tooltip_text(message)
 
     def _on_close(self, *_args) -> bool:
+        from .session_tabs import confirm_production
+        tabs = self.ssh_sessions.sessions + self.sftp_sessions.sessions
+        production = any(t.profile.production for t in tabs) or any(
+            getattr(w, "production", False) for w in Gtk.Window.list_toplevels() if w.get_transient_for() == self
+        )
+        if production and not confirm_production(self, "Close all sessions?"):
+            return True
         self.ssh_sessions.shutdown()
         self.sftp_sessions.shutdown()
         return False

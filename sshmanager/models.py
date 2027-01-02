@@ -62,6 +62,11 @@ class ConnectionProfile:
     def target(self) -> str:
         return f"{self.username}@{self.host}" if self.username else self.host
 
+    @property
+    def production(self) -> bool:
+        import re
+        return bool({"prod", "production"}.intersection(re.split(r"[,;\s]+", self.tags.casefold())))
+
     def validate(self) -> list[str]:
         errors: list[str] = []
         if not self.name.strip():
