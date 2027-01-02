@@ -108,6 +108,7 @@ button.destructive-action {
 notebook, notebook > stack { background: #111a28; }
 notebook > header { background-color: #101722; border-color: #263549; }
 notebook > header tab { color: #a6b7cd; border: 0; padding: 7px 14px; }
+notebook > header tab:hover { background: #20314a; color: white; }
 notebook > header tab:checked { background: #233550; color: white; box-shadow: inset 0 -2px #2385cf; }
 treeview.view { background-color: #111a28; color: #cfdae9; }
 treeview.view:selected { background-color: #094771; color: white; }
@@ -221,3 +222,11 @@ notebook > header tab button { padding: 1px; }
 textview { padding: 6px; }
 """
 THEME_CSS["vscode-dark"] += b".server-tags {color: #7bc5ef; font-size: 12px;}"
+
+for _theme in THEME_CSS:
+    THEME_CSS[_theme] += b"""
+progressbar.metric progress, progressbar.metric-warning progress,
+progressbar.metric trough, progressbar.metric-warning trough { min-height: 8px; border-radius: 4px; }
+progressbar.metric progress { background-image: none; background-color: #23b996; border-color: #23b996; }
+progressbar.metric-warning progress { background-image: none; background-color: #ef9b38; border-color: #ef9b38; }
+"""

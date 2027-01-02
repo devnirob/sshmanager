@@ -166,7 +166,7 @@ class SFTPService:
         transport = self.ssh.get_transport()
         return bool(transport and transport.is_active())
 
-    def connect(self) -> None:
+    def connect(self, *, ssh_only=False) -> None:
         self.close()
         try:
             paramiko = importlib.import_module("paramiko")
@@ -216,6 +216,8 @@ class SFTPService:
             if transport:
                 transport.set_keepalive(30)
             self.ssh = client
+            if ssh_only:
+                return
             self.sftp = client.open_sftp()
             client.save_host_keys(str(KNOWN_HOSTS_FILE))
         except UnknownHostKeyError:

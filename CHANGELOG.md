@@ -2,6 +2,8 @@
 
 ## 2.2.1 — 2027-01-02
 
+- Refreshed release (Android build 243) adds Linux server monitoring to all three clients. Check CPU, memory, root filesystem, load and uptime on demand or every 15 seconds. Usage at 90% or higher is highlighted.
+
 - Linux adds server import previews, filtered group connections, a separate grid for up to nine SSH terminals, pinned tabs, regex search, reviewed group paste and screen comparison.
 - Linux adds local, remote and SOCKS5 SSH tunnels plus an SFTP editor for small UTF-8 files with conflict checks and read-back verification.
 - Windows and Android add filtered group login, paste previews for hidden characters, match counts and excerpt navigation.

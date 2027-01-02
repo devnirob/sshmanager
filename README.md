@@ -1,10 +1,21 @@
 # SSH Manager
 
-SSH Manager brings terminal sessions and SFTP transfers into one workspace on Linux, Windows and Android. Save connection details locally, organize servers with tags and favorites, and open multiple sessions in separate tabs.
+SSH Manager brings SSH terminals, SFTP transfers and Linux server monitoring into one workspace on Linux, Windows and Android. Save connection details locally, organize servers with tags and favorites, and open multiple sessions in separate tabs.
 
 [Download 2.2.1](https://github.com/devnirob/sshmanager/releases/tag/v2.2.1) · [Installation](#installation) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md)
 
-![SSH Manager on Linux with a server library and two terminal tabs](docs/terminal.png)
+![Monitoring six demo servers with a root disk warning on Database](docs/monitoring.png)
+
+*Screenshots show the Linux client with sample servers and data.*
+
+## Monitor Linux servers
+
+- **Linux desktop** — Open **Monitoring → Select servers**. Choose saved profiles and confirm. Use the library search to narrow the list. Monitoring opens separate SSH connections. Verify unfamiliar host keys through SFTP first. Use **Refresh** to retry failed servers or **Stop** to disconnect monitoring.
+- **Windows and Android** — Connect first, then tap the heart monitor icon in the top bar and choose **Refresh**. This uses your open connections. Close the monitoring page to stop polling.
+
+Enable **Every 15 seconds** for automatic readings. CPU usage is sampled over one second. Memory and root disk usage, one-minute load average and uptime come from the remote system. Orange indicates at least 90% usage. Monitoring requires SSH command access, Linux /proc, awk, sleep and df. No agent installation is required.
+
+**Already installed 2.2.1?** Download the refreshed packages below. Linux package managers may require a reinstall because the version is unchanged. The Android update is build 243.
 
 ## Installation
 
@@ -53,7 +64,11 @@ If FUSE is unavailable, use `./SSH-Manager-2.2.1-x86_64.AppImage --appimage-extr
 
 On Windows and Android, **Save password** stores credentials on this device after a successful login. SSH and SFTP share the saved password for the same username, host and port. Use **Forget password** in the server menu to remove it. Private key passphrases remain in memory for the session. Linux uses the desktop keyring when available.
 
+![Server details and library in SSH Manager](docs/library.png)
+
 ## Working with several servers
+
+![SSH terminals with group paste, screen comparison and tunnel controls](docs/terminal.png)
 
 On Linux, choose **Import** to preview MobaXterm SSH bookmarks, PuTTY registry exports, SecureCRT SSH2 INI files, simple OpenSSH Host blocks or CSV with a header such as `name,host,user,port,tags`. Use explicit usernames. Imports skip duplicate endpoints and ignore credentials, gateways, includes and executable directives. Review addresses before connecting. MobaXterm folders become tags.
 
@@ -69,6 +84,7 @@ Right-click an SFTP file on Linux to view or edit UTF-8 text up to 1 MiB. Saving
 
 | Feature | Linux | Windows | Android |
 | --- | --- | --- | --- |
+| Linux server monitoring | Saved profiles | Open sessions | Open sessions |
 | Terminal tabs, search and text selection | Yes | Yes | Yes |
 | Password and private key authentication | Yes | Yes | Yes |
 | File transfers | Dual pane | Dual pane on wide screens | System file picker |

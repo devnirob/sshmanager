@@ -165,6 +165,9 @@ class MainWindow(Gtk.ApplicationWindow):
         self.sftp_sessions.connect("new-tab-requested", self._open_new_session)
         self.sftp_sessions.connect("status-changed", self._on_tool_status)
         self.notebook.append_page(self.sftp_sessions, Gtk.Label(label="SFTP SESSIONS"))
+        from .monitor import Monitor
+        self.monitor = Monitor(self)
+        self.notebook.append_page(self.monitor, Gtk.Label(label="MONITORING"))
 
         self.status = Gtk.Label(label="Ready")
         self.status.set_ellipsize(Pango.EllipsizeMode.END)

@@ -1,6 +1,6 @@
 # Release maintenance
 
-SSH Manager 2.2.1 ships Linux packages, a Windows installer and ZIP, and a signed Android APK. The Android version code is 242. Future builds must use a higher code and the same signing identity.
+SSH Manager 2.2.1 ships Linux packages, a Windows installer and ZIP, and a signed Android APK. The Android version code is 243. Future builds must use a higher code and the same signing identity.
 
 ## Verification
 
