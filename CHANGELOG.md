@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.4.0 — 2027-01-02
+
+- Opt in to saving SSH and SFTP passwords on Android and Windows. Forget saved passwords from the server menu.
+- Use a compact black terminal and swipeable extra keys on Android. Return through the active session notification and optionally request a one-hour wake lock.
+- Linux packages are unchanged from 2.3.0.
+
 ## 2.3.0 — 2027-01-02
 
 - Search Linux reader snapshots with optional local scrollback, choose a fixed-width font per tab and review multiline pastes.

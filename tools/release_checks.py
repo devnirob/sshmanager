@@ -20,17 +20,19 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('version')
     parser.add_argument('--published', action='store_true')
+    parser.add_argument('--linux-version', help='Reuse binaries from a previous Linux release')
     args = parser.parse_args()
     version = args.version
-    if not re.fullmatch(r'\d+\.\d+\.\d+', version):
+    linux = args.linux_version or version
+    if not all(re.fullmatch(r'\d+\.\d+\.\d+', v) for v in (version, linux)):
         parser.error('Expected a version such as 2.3.0')
     dist = Path('dist')
     base = f'SSH-Manager-{version}'
-    deb = f'ssh-manager_{version}_amd64.deb'
+    deb = f'ssh-manager_{linux}_amd64.deb'
     windows = f'{base}-Windows-x64.zip'
     apk = f'{base}-Android.apk'
-    names = [deb, f'{deb}.sha256', f'ssh-manager-{version}-1.x86_64.rpm',
-             f'ssh-manager-{version}-1-x86_64.pkg.tar.zst', f'{base}-x86_64.AppImage',
+    names = [deb, f'{deb}.sha256', f'ssh-manager-{linux}-1.x86_64.rpm',
+             f'ssh-manager-{linux}-1-x86_64.pkg.tar.zst', f'SSH-Manager-{linux}-x86_64.AppImage',
              f'{base}-Windows-x64-Setup.exe', windows, apk]
     for name, required in [
         (windows, {'sshmanager.exe', 'sshcore.dll', 'flutter_windows.dll', 'data/app.so'}),

@@ -2,7 +2,7 @@
 
 **Tabbed SSH terminals and SFTP in one app for Linux, Windows and Android.** Save a server once, open a shell, and browse its files without retyping the connection details. No SSH Manager account or cloud sync required.
 
-[Download 2.3.0](https://github.com/devnirob/sshmanager/releases/tag/v2.3.0) · [First connection](#first-connection) · [Copy from tmux and Codex](#copy-from-tmux-and-codex) · [Report a problem](https://github.com/devnirob/sshmanager/issues/new) · [বাংলা](docs/bn.md)
+[Download 2.4.0](https://github.com/devnirob/sshmanager/releases/tag/v2.4.0) · [First connection](#first-connection) · [Copy from tmux and Codex](#copy-from-tmux-and-codex) · [Report a problem](https://github.com/devnirob/sshmanager/issues/new) · [বাংলা](docs/bn.md)
 
 ![SSH Manager on Linux showing two separate SSH tabs, a searchable server library and terminal search](docs/terminal.png)
 
@@ -10,18 +10,20 @@
 
 ## Download
 
+Version 2.4.0 updates Android and Windows. Linux packages remain at 2.3.0.
+
 | Platform | Package | Requirements |
 | --- | --- | --- |
-| Debian / Ubuntu | [Download .deb](https://github.com/devnirob/sshmanager/releases/download/v2.3.0/ssh-manager_2.3.0_amd64.deb) | x86-64, glibc 2.39+ |
-| Fedora | [Download .rpm](https://github.com/devnirob/sshmanager/releases/download/v2.3.0/ssh-manager-2.3.0-1.x86_64.rpm) | x86-64, glibc 2.39+, preview |
-| Arch Linux | [Download .pkg.tar.zst](https://github.com/devnirob/sshmanager/releases/download/v2.3.0/ssh-manager-2.3.0-1-x86_64.pkg.tar.zst) | x86-64, glibc 2.39+, preview |
-| Other Linux desktops | [Download AppImage](https://github.com/devnirob/sshmanager/releases/download/v2.3.0/SSH-Manager-2.3.0-x86_64.AppImage) | x86-64, glibc 2.39+ |
-| Windows | [Download setup.exe](https://github.com/devnirob/sshmanager/releases/download/v2.3.0/SSH-Manager-2.3.0-Windows-x64-Setup.exe) · [ZIP](https://github.com/devnirob/sshmanager/releases/download/v2.3.0/SSH-Manager-2.3.0-Windows-x64.zip) | Windows x64, unsigned preview |
-| Android | [Download APK](https://github.com/devnirob/sshmanager/releases/download/v2.3.0/SSH-Manager-2.3.0-Android.apk) | Android 7+ on ARM64, ARMv7 or x86-64, preview |
+| Debian / Ubuntu | [Download .deb](https://github.com/devnirob/sshmanager/releases/download/v2.4.0/ssh-manager_2.3.0_amd64.deb) | x86-64, glibc 2.39+ |
+| Fedora | [Download .rpm](https://github.com/devnirob/sshmanager/releases/download/v2.4.0/ssh-manager-2.3.0-1.x86_64.rpm) | x86-64, glibc 2.39+, preview |
+| Arch Linux | [Download .pkg.tar.zst](https://github.com/devnirob/sshmanager/releases/download/v2.4.0/ssh-manager-2.3.0-1-x86_64.pkg.tar.zst) | x86-64, glibc 2.39+, preview |
+| Other Linux desktops | [Download AppImage](https://github.com/devnirob/sshmanager/releases/download/v2.4.0/SSH-Manager-2.3.0-x86_64.AppImage) | x86-64, glibc 2.39+ |
+| Windows | [Download setup.exe](https://github.com/devnirob/sshmanager/releases/download/v2.4.0/SSH-Manager-2.4.0-Windows-x64-Setup.exe) · [ZIP](https://github.com/devnirob/sshmanager/releases/download/v2.4.0/SSH-Manager-2.4.0-Windows-x64.zip) | Windows x64, unsigned preview |
+| Android | [Download APK](https://github.com/devnirob/sshmanager/releases/download/v2.4.0/SSH-Manager-2.4.0-Android.apk) | Android 7+ on ARM64, ARMv7 or x86-64, preview |
 
 For the Windows ZIP, extract the entire archive and run `sshmanager.exe`. Settings still use your Windows profile. The installer and ZIP are unsigned.
 
-Download the [SHA-256 checksums](https://github.com/devnirob/sshmanager/releases/download/v2.3.0/SHA256SUMS) beside your package. On Linux use `sha256sum --check --ignore-missing SHA256SUMS`. On Windows use PowerShell’s `Get-FileHash` and compare the result. Install only packages you trust.
+Download the [SHA-256 checksums](https://github.com/devnirob/sshmanager/releases/download/v2.4.0/SHA256SUMS) beside your package. On Linux use `sha256sum --check --ignore-missing SHA256SUMS`. On Windows use PowerShell’s `Get-FileHash` and compare the result. Install only packages you trust.
 
 <details>
 <summary>Linux installation commands</summary>
@@ -46,6 +48,16 @@ chmod +x SSH-Manager-2.3.0-x86_64.AppImage
 If FUSE is unavailable, use `./SSH-Manager-2.3.0-x86_64.AppImage --appimage-extract-and-run`. For offline Debian installation, add `--no-install-recommends` to skip the optional GNOME Keyring package. Run `sshmanager --check` after installing a system package to check runtime dependencies.
 
 </details>
+
+## Android terminal and background sessions
+
+Use the menu to return to servers, or tap the session name to switch tabs. Swipe the extra keys horizontally for copy, paste, keyboard, font size and function keys. Ctrl and Alt apply to the next input.
+
+Allow notifications when the first connection opens. Tap the notification to return. **Wake lock** requests up to one hour of CPU time with the screen off and uses more battery. Release it early from the same notification. Closing the last session stops the service. Removing the task, Android power management or network changes may interrupt sessions. Use tmux for long jobs.
+
+## Saved passwords on Android and Windows
+
+Select **Save password** at connection time. After successful password authentication, SSH and SFTP can reuse it on this device. Anyone using your unlocked account may connect. The password is stored with flutter_secure_storage, separately from profile data. Profiles for the same user, host and port share the password. Saved credentials require the same trusted host fingerprint. Use the server menu → **Forget password** to remove it.
 
 ## First connection
 
@@ -83,7 +95,7 @@ All screenshots show the Linux app with sample data. **Linux** supports multiple
 
 The Linux edition uses GTK, VTE, OpenSSH and Paramiko. It offers an alternative to switching between a terminal and a FileZilla-style file manager, with saved jump hosts, SSH agent support, a desktop keyring, per-tab zoom and three themes.
 
-Windows and Android use Flutter, DartSSH2, xterm.dart and a Rust validation library. Use the sun or moon to switch the app between light and dark mode. The terminal stays dark. Scroll the terminal key bar horizontally for Alt, Home, End, Page Up, Page Down and F1–F12. They include live terminal tabs, SFTP sessions, profile search, favorites, key authentication and saved host fingerprints. They do not yet include the Linux keyring, agent, jump hosts or recursive folder transfers. Passwords and key passphrases are session-only. These are early builds. Try them on a test server first.
+Windows and Android use Flutter, DartSSH2, xterm.dart and a Rust validation library. Use the sun or moon to switch the app between light and dark mode. The terminal stays dark. Scroll the terminal key bar horizontally for Alt, Home, End, Page Up, Page Down and F1–F12. They include live terminal tabs, SFTP sessions, profile search, favorites, key authentication and saved host fingerprints. They do not yet include the Linux keyring, agent, jump hosts or recursive folder transfers. Key passphrases remain session-only. These are early builds. Try them on a test server first.
 
 ## Privacy and host keys
 

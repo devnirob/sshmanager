@@ -2,6 +2,9 @@
 
 ## Release line
 
+- 2.4.0 updates Windows and Android. Password storage is opt-in, scoped to the trusted endpoint and account. Android has a live-session service, a one-hour wake lock option and three pages of terminal keys. Linux binaries remain at 2.3.0. Use `python3 tools/release_checks.py 2.4.0 --linux-version 2.3.0` for this release.
+  Nine Flutter tests and Dart analysis passed. Windows startup passed on [CI](https://github.com/devnirob/sshmanager/actions/runs/53256220512). The Android 2.4.0 upgrade, launch and installed digest were verified. Test live authentication, secure storage and lock-screen behavior with a disposable account next.
+
 - [2.2.1](https://github.com/devnirob/sshmanager/releases/tag/v2.2.1) fixed missing OpenSSL legacy provider startup. [Clean installation checks](https://github.com/devnirob/sshmanager/actions/runs/53178534174) passed on Ubuntu 24.04, Fedora and Arch.
 - [2.3.0](https://github.com/devnirob/sshmanager/releases/tag/v2.3.0) adds searchable Linux scrollback snapshots, per-tab fonts and paste review. Windows and Android add contextual excerpts, extra keys, light mode, SSH address paste and SFTP filtering. Profile formats are unchanged.
 - [Windows CI](https://github.com/devnirob/sshmanager/actions/runs/53178893812) tested startup before packaging. Installer and ZIP are unsigned. The signed Android update installed over 2.2.0 and launched on a physical phone. Neither preview has full Linux feature parity.

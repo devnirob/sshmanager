@@ -1,6 +1,6 @@
 # SSH Manager ব্যবহারের নির্দেশিকা
 
-[ডাউনলোড করুন](https://github.com/devnirob/sshmanager/releases/tag/v2.3.0) · [English](../README.md)
+[ডাউনলোড করুন](https://github.com/devnirob/sshmanager/releases/tag/v2.4.0) · [English](../README.md)
 
 Linux, Windows ও Android থেকে একই অ্যাপে SSH টার্মিনাল ও SFTP ফাইল ব্যবস্থাপনা ব্যবহার করা যায়।
 
@@ -16,4 +16,4 @@ Linux-এ **Include scrollback** চালু করলে টার্মিন
 
 Windows ও Android-এ **Filter lines** দিয়ে দরকারি লাইন খুঁজুন। পাশের বোতামটি দিয়ে মিল পাওয়া লাইনের আগে ও পরে তিনটি করে লাইন দেখাতে বা লুকাতে পারবেন। **Copy displayed text** চাপলে পর্দায় দেখানো অংশগুলো কপি হবে। ফাইলের তালিকায় চোখের আইকন দিয়ে লুকানো ফাইল দেখাতে পারবেন।
 
-Windows ও Android সংস্করণ এখনো পরীক্ষামূলক। এই দুই সংস্করণে পাসওয়ার্ড সংরক্ষণ করা হয় না।
+Windows ও Android সংস্করণ এখনো পরীক্ষামূলক। সংযোগের সময় **Save password** বেছে নিলে সফল লগইনের পর এই ডিভাইসে পাসওয়ার্ড সংরক্ষিত হবে। মুছতে **Forget password** চাপুন। Android-এ অতিরিক্ত কীগুলো পাশে সোয়াইপ করুন। নোটিফিকেশন থেকে চালু সেশনে ফিরে যেতে পারবেন।
