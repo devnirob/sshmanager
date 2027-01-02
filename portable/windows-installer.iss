@@ -1,14 +1,14 @@
 [Setup]
 AppId=io.github.devnirob.sshmanager
 AppName=SSH Manager
-AppVersion=2.4.0
+AppVersion=2.2.0
 AppPublisher=Devnirob
 AppPublisherURL=https://github.com/devnirob/sshmanager
 DefaultDirName={localappdata}\Programs\SSH Manager
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
-OutputBaseFilename=SSH-Manager-2.4.0-Windows-x64-Setup
+OutputBaseFilename=SSH-Manager-2.2.0-Windows-x64-Setup
 SetupIconFile=windows\runner\resources\app_icon.ico
 UninstallDisplayIcon={app}\sshmanager.exe
 Compression=lzma2

@@ -1,7 +1,7 @@
 name: sshmanager
 description: SSH Manager for Android and Windows
 publish_to: none
-version: 2.4.0+240
+version: 2.2.0+241
 environment:
   sdk: ^3.11.0
 dependencies:

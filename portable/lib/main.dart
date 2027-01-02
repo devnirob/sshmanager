@@ -435,7 +435,7 @@ class _WorkspaceState extends State<Workspace> {
                   onPressed: () => showAboutDialog(
                     context: context,
                     applicationName: 'SSH Manager',
-                    applicationVersion: '2.4.0',
+                    applicationVersion: '2.2.0',
                   ),
                   icon: const Icon(Icons.info_outline),
                 ),
