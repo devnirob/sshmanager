@@ -1,8 +1,17 @@
+import 'package:sshmanager/shell.dart';
+import 'package:sshmanager/data.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sshmanager/reader.dart';
 
 void main() {
+  test("production tags and hidden characters", () {
+    expect(
+      const Server("a", "b", "c", 22, "west, PROD", "", false, "/").production,
+      isTrue,
+    );
+    expect(previewPaste("a\u202e\n"), "a[U+202E][U+000A]\n");
+  });
   test('merge context without losing Unicode or duplicating lines', () {
     final lines = ['বাংলা', 'Foo', '文', 'foo', '🙂', 'x', 'y', 'z', 'FOO'];
     expect(excerpts(lines, 'foo', 1), ['বাংলা\nFoo\n文\nfoo\n🙂', 'z\nFOO']);

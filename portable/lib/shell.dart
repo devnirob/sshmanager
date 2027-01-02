@@ -1,14 +1,22 @@
 import 'dart:io';
 import 'reader.dart';
+import 'data.dart';
 import 'dart:convert';
 import 'package:dartssh2/dartssh2.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:xterm/xterm.dart';
 
+String previewPaste(String value) => value.replaceAllMapped(
+  RegExp(r'[\x00-\x1f\x7f-\x9f\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]'),
+  (m) =>
+      '[U+${m[0]!.codeUnitAt(0).toRadixString(16).padLeft(4, "0").toUpperCase()}]${m[0] == "\n" ? "\n" : ""}',
+);
+
 class Shell extends StatefulWidget {
   final SSHClient client;
-  const Shell(this.client, {super.key});
+  final Server server;
+  const Shell(this.client, this.server, {super.key});
   @override
   State<Shell> createState() => _ShellState();
 }
@@ -91,12 +99,19 @@ class _ShellState extends State<Shell> {
     final data = await Clipboard.getData('text/plain');
     if (!mounted || data?.text == null) return;
     final text = data!.text!;
-    if (text.contains(RegExp(r'[\x00-\x1f\x7f]'))) {
+    final preview = previewPaste(text);
+    if (widget.server.production || preview != text) {
       if (await showDialog<bool>(
             context: context,
             builder: (c) => AlertDialog(
-              title: const Text('Paste control characters or multiple lines?'),
-              content: SingleChildScrollView(child: Text(text)),
+              title: Text(
+                widget.server.production
+                    ? 'Paste into production?'
+                    : 'Review terminal paste',
+              ),
+              content: SingleChildScrollView(
+                child: Text("${widget.server.address}\n\n$preview"),
+              ),
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(c, false),

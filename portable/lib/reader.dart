@@ -78,6 +78,10 @@ class _ReaderState extends State<Reader> {
                   ),
                 ),
               ),
+              if (query.isNotEmpty)
+                Text(
+                  '${RegExp(RegExp.escape(query), caseSensitive: false).allMatches(widget.text).length} matches · ${blocks.length} excerpts',
+                ),
               Expanded(
                 child: blocks.isEmpty
                     ? const Center(child: Text('No matching lines'))

@@ -251,7 +251,7 @@ class _WorkspaceState extends State<Workspace> {
 
   Future<void> close(Connection c) async {
     if (!await confirm(
-          'Close session?',
+          c.server.production ? 'Disconnect production?' : 'Close session?',
           'This disconnects ${c.server.name} and interrupts outstanding transfers.',
           'Disconnect',
         ) ||
@@ -289,6 +289,32 @@ class _WorkspaceState extends State<Workspace> {
             ),
           ),
         ),
+        if (list.length > 1 && query.trim().isNotEmpty)
+          TextButton.icon(
+            icon: const Icon(Icons.tab),
+            label: Text('Open ${list.length} SSH tabs'),
+            onPressed: busy
+                ? null
+                : () async {
+                    if (!await confirm(
+                      'Open matching servers?',
+                      list
+                          .map(
+                            (s) =>
+                                '${s.production ? "[PRODUCTION] " : ""}${s.name} · ${s.address}',
+                          )
+                          .join('\n'),
+                      'Review logins',
+                    ))
+                      return;
+                    for (final server in list) {
+                      if (!mounted || busy) break;
+                      final before = sessions.length;
+                      await connect(server, false);
+                      if (sessions.length == before) break;
+                    }
+                  },
+          ),
         Expanded(
           child: list.isEmpty
               ? Center(
@@ -435,7 +461,7 @@ class _WorkspaceState extends State<Workspace> {
                   onPressed: () => showAboutDialog(
                     context: context,
                     applicationName: 'SSH Manager',
-                    applicationVersion: '2.2.0',
+                    applicationVersion: '2.2.1',
                   ),
                   icon: const Icon(Icons.info_outline),
                 ),
@@ -582,7 +608,7 @@ class _WorkspaceState extends State<Workspace> {
                             key: ObjectKey(c),
                             child: c.files
                                 ? Files(c.client, c.server.path)
-                                : Shell(c.client),
+                                : Shell(c.client, c.server),
                           ),
                       ],
                     ),

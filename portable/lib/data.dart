@@ -38,6 +38,10 @@ class Server {
     this.star,
     this.path,
   );
+  bool get production => tags
+      .toLowerCase()
+      .split(RegExp(r'[,;\s]+'))
+      .any((t) => t == 'production' || t == 'prod');
   String get address => '$user@${host.contains(':') ? '[$host]' : host}:$port';
   String get pinKey => 'host:${host.toLowerCase()}:$port';
   bool matches(String query) {
