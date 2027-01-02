@@ -1,3 +1,4 @@
+import "monitor.dart";
 import 'dart:io';
 import 'passwords.dart';
 import "package:flutter/foundation.dart";
@@ -77,6 +78,20 @@ class _WorkspaceState extends State<Workspace> {
   late final passwords = Passwords(widget.library);
   static const background = MethodChannel(
     'io.github.devnirob.sshmanager/sessions',
+  );
+
+  Widget monitorButton() => IconButton(
+    tooltip: 'Monitoring',
+    icon: const Icon(Icons.monitor_heart_outlined),
+    onPressed: () => Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => Monitor({
+          for (final c in sessions)
+            if (!c.ended) c.client: '${c.server.name} · ${c.server.address}',
+        }),
+      ),
+    ),
   );
 
   Future<void> updateService() async {
@@ -440,6 +455,7 @@ class _WorkspaceState extends State<Workspace> {
                 overflow: TextOverflow.ellipsis,
               ),
               actions: [
+                monitorButton(),
                 if (active != null)
                   IconButton(
                     tooltip: 'New connection to this server',
@@ -526,6 +542,7 @@ class _WorkspaceState extends State<Workspace> {
                           ),
                         ),
                       ),
+                      monitorButton(),
                       IconButton(
                         tooltip: 'New SSH session',
                         padding: EdgeInsets.zero,
