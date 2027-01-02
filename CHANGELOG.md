@@ -1,31 +1,12 @@
 # Changelog
 
-## 2.4.0 — 2027-01-02
+## 2.2.0 — 2027-01-02
 
-- Opt in to saving SSH and SFTP passwords on Android and Windows. Forget saved passwords from the server menu.
-- Use a compact black terminal and swipeable extra keys on Android. Return through the active session notification and optionally request a one-hour wake lock.
-- Linux packages are unchanged from 2.3.0.
-
-## 2.3.0 — 2027-01-02
-
-- Search Linux reader snapshots with optional local scrollback, choose a fixed-width font per tab and review multiline pastes.
-- Filter Windows and Android terminal output with surrounding lines. Add Alt, navigation and function keys.
-- Paste SSH addresses into new profiles, switch app themes and filter remote folders on Windows and Android.
-- Offer a Windows ZIP alongside the installer. Windows and Android remain previews.
-
-## 2.2.1 — 2027-01-02
-
-- Fix Linux startup on Fedora and Arch when the legacy OpenSSL provider is absent.
-- Windows and Android retain the verified 2.2.0 builds.
-
-## 2.2.0 — 2027-01-01
-
-- Introduce Windows and Android previews with Flutter terminals, SFTP and Rust input validation.
-- Add Linux RPM, Arch and AppImage builds alongside Debian.
-- Add a selectable screen reader for tmux, Codex and complex scripts, bundle Noto fonts and refresh dark mode.
-- Create a profile from an SSH address, pin favorites and search tags, notes or ports.
-- Duplicate SSH or SFTP tabs. Search terminal history, adjust text size per tab and copy the selected server address.
-- Preserve unsaved edits while filtering the library. License SSH Manager under MIT.
+- Add Windows and Android clients with tabbed SSH sessions, SFTP and optional device-backed password storage.
+- Add Android background session notifications, a session switcher and extra terminal keys.
+- Add server favorites, tags, address entry and multi-field search.
+- Support terminal history search, per-tab fonts and multiline paste review on Linux.
+- Add Fedora, Arch Linux and AppImage packages and fix startup on systems without the OpenSSL legacy provider.
 
 ## 2.1.3 — 2027-01-01
 

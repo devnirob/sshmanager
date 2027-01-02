@@ -9,6 +9,6 @@ about: Report a reproducible problem on Linux, Windows or Android
 
 ## Version, operating system and package format
 
-For terminal problems include the font, keyboard, locale and whether tmux was running.
+For terminal problems include the font, keyboard, locale.
 
 Remove credentials, addresses, private logs and identifying details. Use SECURITY.md for vulnerability reports.

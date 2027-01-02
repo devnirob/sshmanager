@@ -13,7 +13,7 @@ The [source snapshot](https://github.com/OthmaneBlial/MobaRust/tree/db32e98) use
 | Review terminal output | Prompt navigation, counted search and paste review | Our Linux snapshot can search retained output. Mobile and Windows can extract matching lines with context. Add match counts and keyboard navigation across excerpts. |
 | Edit and transfer | [Editor](https://github.com/OthmaneBlial/MobaRust/blob/db32e98/site/media/editor.webp), resume and [remote digest helper](https://github.com/OthmaneBlial/MobaRust/blob/db32e98/crates/mobarust-ssh/src/checksum.rs) with timeout and output limits | Linux handles directory transfers. Add an interruptible job queue, conflict checks, optional verification and read-only previews before write-back. |
 | Follow a shell's location | [Directory tracking](https://github.com/OthmaneBlial/MobaRust/blob/db32e98/crates/mobarust-ssh/src/terminal_folder.rs) includes a process-based fallback | Our SFTP tab starts in a saved directory. Offer explicit navigation to a validated shell-reported path without polling other processes. |
-| Manage access | Separate SSH, vault and persistence modules, gateways, tunnels and certificates | Linux supports agent and jump hosts. Android and Windows 2.4 support device-backed password storage and a forget action. Agent and jump profiles remain Linux-only. |
+| Manage access | Separate SSH, vault and persistence modules, gateways, tunnels and certificates | Linux supports agent and jump hosts. Android and Windows support device-backed password storage and a forget action. Agent and jump profiles remain Linux-only. |
 
 The [roadmap](https://github.com/OthmaneBlial/MobaRust/blob/db32e98/ROADMAP.md) prioritizes signing and real hardware testing and lists desktop audio, a Windows Unix environment, X server and package managers. [Window separation](https://github.com/OthmaneBlial/MobaRust/issues/6), [pasting on KDE](https://github.com/OthmaneBlial/MobaRust/issues/8), [tiling font metrics](https://github.com/OthmaneBlial/MobaRust/issues/10) and [editing endpoints](https://github.com/OthmaneBlial/MobaRust/issues/21) suggest useful regression cases. These reports include closed issues. No upstream code or artwork is included here.
 
@@ -24,7 +24,7 @@ The [roadmap](https://github.com/OthmaneBlial/MobaRust/blob/db32e98/ROADMAP.md) 
 | [MobaXterm](https://mobaxterm.mobatek.net/features.html) | Side-by-side SSH and SFTP, tunnel manager | Link the shell and file views, then add named forwarding rules. |
 | [Termius](https://termius.com/) | Snippets and multi-device workflows | Start with local templates, preview substitutions and require an explicit send. |
 | [Tabby](https://github.com/Eugeny/tabby) | Split terminals and customizable shortcuts | Add keyboard pane focus and editable bindings. |
-| [WindTerm](https://github.com/kingToolbox/WindTerm) | SSH, tmux and local shells in one client | Add tmux-aware copy guidance and reconnect without replaying input. |
+| [WindTerm](https://github.com/kingToolbox/WindTerm) | SSH and local shells in one client | Reconnect without replaying input. |
 | [Xshell](https://www.netsarang.com/en/xshell/) | Compose pane and quick commands | Let users edit multiline input before pasting. |
 | [SecureCRT](https://www.vandyke.com/products/securecrt/) | Organized command manager | Scope templates by profile and show the destination. |
 | [Royal TS](https://www.royalapps.com/ts/win/features) | Gateway and task reuse | Support named jump profiles with cycle detection. |
@@ -37,10 +37,8 @@ The [roadmap](https://github.com/OthmaneBlial/MobaRust/blob/db32e98/ROADMAP.md) 
 
 ## Delivery order
 
-1. **Reliability.** Test Android rotation, keyboard, reconnect and SFTP against a disposable server. Cover Windows DPI and clipboard, Linux Wayland and X11, mixed RTL text, CJK width and Bengali input. Add translated interface strings with system locale and a manual override.
+1. **Reliability.** Test Android rotation, keyboard, reconnect and SFTP against a disposable server. Cover Windows DPI and clipboard, Linux Wayland and X11, mixed RTL text, CJK width and multilingual input. Add translated interface strings with system locale and a manual override.
 2. **Connection parity.** Add secure device storage and agent support where available, jump profiles and a reviewed import. Keep unknown-host confirmation and changed-key rejection covered by tests.
 3. **Files.** Add cancelable recursive mobile transfers, a bounded queue, retries and safe resumption. Test disconnects, disk full, symlinks and overwrite refusal.
 4. **Workspaces.** Split views, session layouts without credentials, snippets, a command palette and read-only CPU, memory, disk and uptime panels. Keep logging off by default.
 5. **Distribution.** Test the ZIP in isolation. Evaluate Flatpak sandbox access to the agent and keyring, AUR and winget manifests with versioned checksums, and MSI signing. Snap needs confinement testing. ARM64 needs its own runtime and native runner. macOS needs a port, signing and notarization before DMG or Homebrew distribution.
-
-For discoverability, keep the first connection and the difficult tmux copy case reproducible from the README. Use sanitized sample sessions for demos. Track downloads and reproducible reports by version. Star counts alone cannot tell us which workflows work.

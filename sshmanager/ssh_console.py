@@ -88,7 +88,7 @@ class SSHConsoleWidget(Gtk.Box):
         toolbar.pack_start(copy_button, False, False, 0)
 
         reader = Gtk.Button(label="Read & copy")
-        reader.set_tooltip_text("Select text in tmux or Codex (Ctrl+Shift+R)")
+        reader.set_tooltip_text("Search and copy terminal output (Ctrl+Shift+R)")
         reader.connect("clicked", lambda _: show_reader(self.terminal, self._status))
         toolbar.pack_start(reader, False, False, 0)
 

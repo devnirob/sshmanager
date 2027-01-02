@@ -25,7 +25,7 @@ def main():
     version = args.version
     linux = args.linux_version or version
     if not all(re.fullmatch(r'\d+\.\d+\.\d+', v) for v in (version, linux)):
-        parser.error('Expected a version such as 2.3.0')
+        parser.error('Expected a version such as 2.2.0')
     dist = Path('dist')
     base = f'SSH-Manager-{version}'
     deb = f'ssh-manager_{linux}_amd64.deb'

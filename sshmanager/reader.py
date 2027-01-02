@@ -27,7 +27,7 @@ def history_text(terminal: Vte.Terminal) -> str:
 def show_reader(terminal: Vte.Terminal, status) -> None:
     text = visible_text(terminal)
     if not text.strip() and not history_text(terminal).strip():
-        status("No visible text. Hold Shift while dragging to select in tmux.")
+        status("No terminal output to display.")
         return
     dialog = Gtk.Dialog(title="Read & copy", transient_for=terminal.get_toplevel(),
                         modal=True, destroy_with_parent=True)
